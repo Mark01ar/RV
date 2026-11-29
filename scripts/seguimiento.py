@@ -30,6 +30,27 @@ def fotos():
     return out
 
 
+def notas():
+    out = []
+    for p in sorted((DATA / "snapshots").glob("nota_*.csv")):
+        d = pd.read_csv(p)
+        d = d.dropna(subset=["precio_usd", "general"]).set_index("ticker")
+        if not d.empty:
+            out.append((pd.Timestamp(p.name[5:15]), d))
+    return out
+
+
+def guardar_nota(hoy, fhoy):
+    previas = [pd.Timestamp(p.name[5:15]) for p in (DATA / "snapshots").glob("nota_*.csv")]
+    if previas and max(previas) > fhoy - pd.Timedelta(days=6):
+        return
+    E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))
+    filas = [{"ticker": x.get("ticker"), "general": (x.get("notas") or {}).get("general"), "precio_usd": hoy.get(x.get("ticker"))} for x in E.get("empresas", [])]
+    d = pd.DataFrame(filas).dropna()
+    if len(d) >= 25:
+        d.to_csv(DATA / "snapshots" / f"nota_{fhoy:%Y-%m-%d}.csv", index=False)
+
+
 def precios_hoy():
     t = json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))
     px = {k: v["precio"] for k, v in t["tickers"].items() if v.get("precio")}
@@ -49,7 +70,7 @@ def precio_en(serie, f):
     return float(s.iloc[-1]) if len(s) else np.nan
 
 
-def ranking(fs, hoy, fhoy):
+def ranking(fs, hoy, fhoy, col):
     w = pd.read_csv(DATA / "precios_semanales.csv", index_col=0, parse_dates=True)
     spy_s = w["SPY"].dropna() if "SPY" in w.columns else pd.Series(dtype=float)
     tramos = []
@@ -61,7 +82,7 @@ def ranking(fs, hoy, fhoy):
             f2, p2 = fhoy, pd.Series(hoy)
         if f2 <= f:
             continue
-        q = quintiles(d["s_total"])
+        q = quintiles(d[col])
         if q is None:
             continue
         ret = (p2.reindex(d.index) / d["precio_usd"] - 1).replace([np.inf, -np.inf], np.nan)
@@ -120,10 +141,16 @@ def ideas(hoy, fhoy):
 def main():
     fs = fotos()
     hoy, fhoy = precios_hoy()
-    rk = ranking(fs, hoy, fhoy) if fs else {}
+    guardar_nota(hoy, fhoy)
+    ns = notas()
+    rf = ranking(fs, hoy, fhoy, "s_total") if fs else {}
+    rl = ranking(ns, hoy, fhoy, "general") if ns else {}
+    usa_lista = bool(rl.get("tramos"))
+    rk = rl if usa_lista else rf
     ids = ideas(hoy, fhoy)
     res = {"actualizado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "precios_al": fhoy.strftime("%Y-%m-%d"),
-           "inicio": fs[0][0].strftime("%Y-%m-%d") if fs else None, "fotos": len(fs), "ranking": rk, "ideas": ids}
+           "inicio": (ns if usa_lista else fs)[0][0].strftime("%Y-%m-%d") if (ns if usa_lista else fs) else None, "fotos": len(ns if usa_lista else fs),
+           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "ideas": ids}
     SALIDA.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     a = rk.get("acumulado", {})
     print(f"fotos {len(fs)} | mejor 20% {a.get('1')} | peor 20% {a.get('5')} | SPY {a.get('spy')} | ideas {len(ids)}")
