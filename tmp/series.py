@@ -56,7 +56,7 @@ def hechos(f, conceptos, dur):
         d = d.dropna(subset=["start", "end", "filed"])
     else:
         d = d.dropna(subset=["end", "filed"])
-    d = d.sort_values(["pr", "filed"])
+    d = d.sort_values(["filed", "pr"])
     k = ["start", "end"] if dur else ["end"]
     d = d.groupby(k, as_index=False).first()
     return d
@@ -168,9 +168,7 @@ def stats(r, base, spy):
     return {"meses": len(r), "anual": anual, "vs_univ": anual - ab, "vs_spy": anual - asp, "t": t, "gana": (ex > 0).mean(), "dd": dd}
 
 
-def main():
-    u = json.loads((AQUI / "universo.json").read_text(encoding="utf-8"))
-    tks = sorted({x["ticker"] for x in u["tickers"] if x.get("ticker")})
+def bajar_sec(tks):
     s = sesion()
     mapa = {v["ticker"].upper().replace(".", "-"): v["cik_str"] for v in s.get("https://www.sec.gov/files/company_tickers.json", timeout=60).json().values()}
     partes, sin = [], []
@@ -192,6 +190,18 @@ def main():
     F = pd.concat(partes, ignore_index=True)
     F.to_csv(OUT / "fund_hist.csv.gz", index=False)
     print("con fundamentales", F["ticker"].nunique(), "sin", len(sin))
+    return F, sin
+
+
+def main():
+    u = json.loads((AQUI / "universo.json").read_text(encoding="utf-8"))
+    tks = sorted({x["ticker"] for x in u["tickers"] if x.get("ticker")})
+    cache = OUT / "fund_hist.csv.gz"
+    if cache.exists():
+        F = pd.read_csv(cache, parse_dates=["end", "disp"])
+        sin = sorted(set(tks) - set(F["ticker"]))
+    else:
+        F, sin = bajar_sec(tks)
     px = bajar(tks + ["SPY"])
     pm = px.resample("ME").last()
     ret = pm.pct_change(fill_method=None).shift(-1)
@@ -202,7 +212,8 @@ def main():
         if t not in pm.columns:
             continue
         g = g.sort_values("disp")
-        d = pd.merge_asof(pd.DataFrame({"fecha": meses}), g, left_on="fecha", right_on="disp", direction="backward", tolerance=pd.Timedelta(days=200))
+        g["disp"] = g["disp"].astype("datetime64[ns]")
+        d = pd.merge_asof(pd.DataFrame({"fecha": pd.DatetimeIndex(meses).astype("datetime64[ns]")}), g, left_on="fecha", right_on="disp", direction="backward", tolerance=pd.Timedelta(days=200))
         d["ticker"] = t
         filas.append(d)
     P = pd.concat(filas, ignore_index=True).dropna(subset=["marg"])
