@@ -15,7 +15,7 @@ import yfinance as yf
 AQUI = Path(__file__).resolve().parent
 OUT = AQUI / "out"
 OUT.mkdir(exist_ok=True)
-HORIZ = (20, 60, 120)
+HORIZ = (120, 250, 500)
 URL = "https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/{}q{}_form345.zip"
 CEO = re.compile(r"\b(ceo|chief executive|president|cfo|chief financial|principal executive|principal financial)\b", re.I)
 
