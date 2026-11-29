@@ -202,9 +202,9 @@ def main():
     linea("Monto >= 100k + barata o caída 30%", ev[(ev.valor >= 1e5) & ((ev.barata == 1) | (ev.caida <= -0.30))])
     e2 = ev.copy()
     e2["anio"] = pd.to_datetime(e2.fecha).dt.year
-    L.append("\n## Todas por año (60 ruedas)")
+    L.append("\n## Todas por año (250 ruedas)")
     for a, g in e2.groupby("anio"):
-        L.append(f"  {a}: n={len(g):4d} | media {g.r60.mean()*100:6.2f}% | vs día cualquiera {g.x60.mean()*100:+6.2f}% | positivos {(g.r60>0).mean()*100:5.1f}%")
+        L.append(f"  {a}: n={len(g):4d} | media {g.r250.mean()*100:6.2f}% | vs día cualquiera {g.x250.mean()*100:+6.2f}% | positivos {(g.r250>0).mean()*100:5.1f}%")
     (OUT / "resumen.txt").write_text("\n".join(L), encoding="utf-8")
     print("\n".join(L))
 
