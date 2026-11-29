@@ -6,29 +6,60 @@ $MMC: possibly delisted; no timezone found
 
 1 Failed download:
 ['MMC']: possibly delisted; no timezone found
-$ORAN: possibly delisted; no timezone found
 $PCRFY: possibly delisted; no timezone found
+$ORAN: possibly delisted; no timezone found
 
 2 Failed downloads:
-['ORAN', 'PCRFY']: possibly delisted; no timezone found
+['PCRFY', 'ORAN']: possibly delisted; no timezone found
 con fundamentales 212 sin 59
-Traceback (most recent call last):
-  File "/home/runner/work/RV/RV/tmp/series.py", line 274, in <module>
-    main()
-  File "/home/runner/work/RV/RV/tmp/series.py", line 205, in main
-    d = pd.merge_asof(pd.DataFrame({"fecha": meses}), g, left_on="fecha", right_on="disp", direction="backward", tolerance=pd.Timedelta(days=200))
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 913, in merge_asof
-    op = _AsOfMerge(
-         ^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 2460, in __init__
-    _OrderedMerge.__init__(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 2372, in __init__
-    _MergeOperation.__init__(
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 1022, in __init__
-    self._maybe_require_matching_dtypes(self.left_join_keys, self.right_join_keys)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 2585, in _maybe_require_matching_dtypes
-    _check_dtype_match(lk, rk, i)
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 2581, in _check_dtype_match
-    raise MergeError(msg)
-pandas.errors.MergeError: incompatible merge keys [0] dtype('<M8[s]') and dtype('<M8[us]'), must be the same type
+Meses 2014-01 a 2026-10 | acciones con datos 209 | sin datos SEC 59
+Rebalanceo mensual, peso igual, rinde el mes siguiente. 'vs univ' = contra el promedio de todas las acciones del universo con datos.
+
+Cartera                                          meses n prom   anual  vs univ     t  vs SPY  gana peor caída
+Universo                                           154  138.2   19.1%    +0.0%   nan   +5.7%    0%     -28.2%
+Momentum (30% mejor)                               154   42.0   23.9%    +4.8%   1.7  +10.5%   64%     -28.8%
+Calidad (50% mejor)                                154   69.9   16.1%    -3.1%  -1.6   +2.6%   49%     -26.6%
+Momentum + calidad                                 154   21.1   20.3%    +1.2%   0.3   +6.9%   45%     -26.8%
+Momentum + calidad + NO inflada                    154   16.8   21.8%    +2.6%   0.7   +8.3%   50%     -25.4%
+Momentum + calidad + inflada                        90    4.9    4.8%   -11.9%  -1.1   -6.2%   43%     -34.0%
+Momentum + inflada                                 122    6.1   21.9%    +3.8%   0.9   +9.1%   54%     -34.2%
+Momentum + NO inflada                              154   34.6   23.0%    +3.9%   1.4   +9.5%   57%     -27.3%
+Inflada (todas)                                    153   12.8   17.2%    -1.4%  -0.2   +4.1%   49%     -33.3%
+NO inflada (todas)                                 154  118.4   18.7%    -0.5%  -0.9   +5.2%   49%     -26.2%
+Momentum + calidad + NO inflada (z>1)              154   14.0   21.3%    +2.2%   0.5   +7.8%   49%     -25.5%
+Momentum + calidad + inflada (z>1)                 137    6.8   14.8%    -2.8%  -0.3   +2.7%   50%     -30.1%
+
+Diferencia Momentum + calidad + NO inflada menos Momentum + calidad + inflada: +10.5% anual | t=1.3 | meses 90 | gana 54%
+
+Diferencia Momentum + NO inflada menos Momentum + inflada: -1.4% anual | t=-0.2 | meses 122 | gana 52%
+
+Diferencia NO inflada (todas) menos Inflada (todas): +0.2% anual | t=0.0 | meses 153 | gana 52%
+
+## Por año: Momentum + calidad + NO inflada vs universo | Momentum + calidad vs universo | Momentum + inflada vs universo
+  2014:   +4.8% |   +6.8% |  +25.9%
+  2015:  +16.2% |  +11.3% |   -8.3%
+  2016:  -21.2% |  -22.6% |  +11.4%
+  2017:  +14.8% |  +17.3% |   -1.2%
+  2018:   +1.8% |   -1.7% |  +14.2%
+  2019:   +5.0% |   +5.7% |   +0.9%
+  2020:  -18.2% |  -12.9% |  +52.4%
+  2021:   +3.9% |   -0.3% |  -17.3%
+  2022:   +4.9% |   +1.0% |   -6.5%
+  2023:   +7.8% |   +9.0% |   +9.3%
+  2024:   -8.7% |   -1.3% |  +25.0%
+  2025:   +9.7% |   +4.7% |   -6.7%
+  2026:   +9.5% |   -1.3% |  -27.0%
+
+## Control: márgenes vs su historia en casos conocidos (z>1,5 = inflada)
+  MU: 2015: 19% (hist 11%, z +0.7) | 2016: 1% (hist 8%, z -0.7) | 2020: 14% (hist 20%, z -0.3) | 2021: 23% (hist 20%, z +0.2) | 2022: 32% (hist 30%, z +0.1) | 2026: 75% (hist 23%, z +1.9)
+  DELL: 2020: 4% (hist -1%, z +1.4) | 2021: 6% (hist -0%, z +1.6) | 2022: 4% (hist 3%, z +0.4) | 2026: 9% (hist 6%, z +1.8)
+  NVDA: 2017: 31% (hist 15%, z +3.3) | 2018: 37% (hist 16%, z +2.6) | 2019: 22% (hist 25%, z -0.3) | 2020: 27% (hist 27%, z -0.0) | 2022: 27% (hist 32%, z -1.0) | 2023: 33% (hist 27%, z +0.9) | 2024: 62% (hist 28%, z +3.0) | 2025: 58% (hist 34%, z +1.5) | 2026: 65% (hist 50%, z +0.9)
+  WDC: 2014: 11% (hist 12%, z -0.1) | 2015: 10% (hist 11%, z -0.3) | 2019: -5% (hist 11%, z -3.2) | 2020: 3% (hist 7%, z -0.6) | 2021: 11% (hist 6%, z +0.7) | 2025: 20% (hist 6%, z +1.2) | 2026: 39% (hist 12%, z +1.9)
+  INTC: 2017: 27% (hist 25%, z +1.1) | 2018: 32% (hist 25%, z +2.7) | 2019: 30% (hist 27%, z +1.0) | 2020: 31% (hist 29%, z +0.6) | 2021: 26% (hist 30%, z -1.2) | 2023: -7% (hist 28%, z -2.8) | 2024: -18% (hist 25%, z -2.8) | 2025: -4% (hist 2%, z -0.4) | 2026: 3% (hist -3%, z +0.4)
+  CAT: 2018: 14% (hist 9%, z +1.3) | 2019: 15% (hist 10%, z +1.2) | 2020: 12% (hist 11%, z +0.1) | 2021: 14% (hist 13%, z +0.2) | 2022: 14% (hist 13%, z +0.2) | 2023: 17% (hist 14%, z +1.8) | 2024: 20% (hist 14%, z +2.3) | 2025: 18% (hist 14%, z +1.1) | 2026: 18% (hist 17%, z +0.5)
+  AMD: 2018: 8% (hist -7%, z +1.9) | 2019: 5% (hist -5%, z +1.2) | 2020: 13% (hist 4%, z +1.0) | 2021: 20% (hist 7%, z +1.7) | 2022: 11% (hist 10%, z +0.2) | 2023: -0% (hist 11%, z -1.7) | 2024: 6% (hist 11%, z -0.7) | 2025: 9% (hist 9%, z +0.0) | 2026: 18% (hist 8%, z +1.3)
+  AAPL: 2018: 27% (hist 29%, z -0.9) | 2019: 25% (hist 27%, z -1.2) | 2020: 24% (hist 27%, z -1.3) | 2021: 30% (hist 27%, z +1.6) | 2022: 30% (hist 27%, z +1.6) | 2023: 30% (hist 27%, z +1.1) | 2024: 32% (hist 29%, z +0.8) | 2025: 32% (hist 30%, z +0.7) | 2026: 33% (hist 31%, z +1.0)
+  MSFT: 2018: 32% (hist 27%, z +1.0) | 2019: 35% (hist 27%, z +1.6) | 2020: 38% (hist 28%, z +1.5) | 2021: 42% (hist 33%, z +1.5) | 2022: 42% (hist 37%, z +0.9) | 2023: 43% (hist 40%, z +0.9) | 2024: 44% (hist 42%, z +1.0) | 2025: 46% (hist 42%, z +1.9) | 2026: 47% (hist 44%, z +1.4)
+  COST: 2011: 3% (hist 3%, z +0.0) | 2014: 3% (hist 3%, z +0.0) | 2015: 3% (hist 3%, z +0.2) | 2016: 3% (hist 3%, z +0.1) | 2020: 3% (hist 3%, z +0.1) | 2021: 3% (hist 3%, z +0.1) | 2022: 3% (hist 3%, z +0.1) | 2025: 4% (hist 3%, z +0.2) | 2026: 4% (hist 4%, z +0.2)
+
+Sin datos SEC: 000660.KS, ADP, AIG, AVY, BAC, BBVA, BG, BK, BMY, BX, C, CAR, COP, CVX, DD, DOW, DTEGY, GS, HOOD, HSBC, IBKR, IBM, JPM, LAC, LLY, LYG, MFG, MMC, MRK, MS, NEM, NG, NKE, NMR, NSANY, NU, NUE, NVS, NXE, O, OKLO, ORAN, OXY, PBI, PCAR, PCRFY, PFE, PSX, ROKU, SCHW, SHEL, SIEGY, SPCX, TIIAY, USB, WELL, WFC, XOM, XRX

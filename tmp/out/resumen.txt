@@ -1,92 +1,51 @@
-Eventos (primera compra de cada racha, separadas 30 días): 1022 en 179 acciones, 2018-01 a 2026-04
+Meses 2014-01 a 2026-10 | acciones con datos 209 | sin datos SEC 59
+Rebalanceo mensual, peso igual, rinde el mes siguiente. 'vs univ' = contra el promedio de todas las acciones del universo con datos.
 
-## Todas las compras  (n=1022, acciones=179)
-  120 ruedas | n=1022 | media  10.91% | mediana   5.82% | positivos  61.6% | vs día cualquiera  +1.35% (t=-0.2) | vs SPY  +2.96%
-  250 ruedas | n= 970 | media  26.08% | mediana  12.46% | positivos  63.8% | vs día cualquiera  +3.40% (t=-0.6) | vs SPY  +9.50%
-  500 ruedas | n= 838 | media  55.32% | mediana  28.26% | positivos  72.0% | vs día cualquiera  +5.34% (t=-0.2) | vs SPY +20.76%
+Cartera                                          meses n prom   anual  vs univ     t  vs SPY  gana peor caída
+Universo                                           154  138.2   19.1%    +0.0%   nan   +5.7%    0%     -28.2%
+Momentum (30% mejor)                               154   42.0   23.9%    +4.8%   1.7  +10.5%   64%     -28.8%
+Calidad (50% mejor)                                154   69.9   16.1%    -3.1%  -1.6   +2.6%   49%     -26.6%
+Momentum + calidad                                 154   21.1   20.3%    +1.2%   0.3   +6.9%   45%     -26.8%
+Momentum + calidad + NO inflada                    154   16.8   21.8%    +2.6%   0.7   +8.3%   50%     -25.4%
+Momentum + calidad + inflada                        90    4.9    4.8%   -11.9%  -1.1   -6.2%   43%     -34.0%
+Momentum + inflada                                 122    6.1   21.9%    +3.8%   0.9   +9.1%   54%     -34.2%
+Momentum + NO inflada                              154   34.6   23.0%    +3.9%   1.4   +9.5%   57%     -27.3%
+Inflada (todas)                                    153   12.8   17.2%    -1.4%  -0.2   +4.1%   49%     -33.3%
+NO inflada (todas)                                 154  118.4   18.7%    -0.5%  -0.9   +5.2%   49%     -26.2%
+Momentum + calidad + NO inflada (z>1)              154   14.0   21.3%    +2.2%   0.5   +7.8%   49%     -25.5%
+Momentum + calidad + inflada (z>1)                 137    6.8   14.8%    -2.8%  -0.3   +2.7%   50%     -30.1%
 
-## Compra de CEO/CFO/presidente  (n=187, acciones=88)
-  120 ruedas | n= 187 | media   6.63% | mediana   2.11% | positivos  52.9% | vs día cualquiera  -2.92% (t=-1.0) | vs SPY  -0.69%
-  250 ruedas | n= 173 | media  24.28% | mediana   6.04% | positivos  56.1% | vs día cualquiera  +0.69% (t=-0.2) | vs SPY  +8.47%
-  500 ruedas | n= 153 | media  59.05% | mediana  23.20% | positivos  64.1% | vs día cualquiera  +7.33% (t= 0.7) | vs SPY +26.35%
+Diferencia Momentum + calidad + NO inflada menos Momentum + calidad + inflada: +10.5% anual | t=1.3 | meses 90 | gana 54%
 
-## 2 o más insiders en 30 días  (n=82, acciones=54)
-  120 ruedas | n=  82 | media   7.43% | mediana   7.47% | positivos  61.0% | vs día cualquiera  -2.25% (t=-0.9) | vs SPY  -1.20%
-  250 ruedas | n=  79 | media  30.03% | mediana  14.74% | positivos  64.6% | vs día cualquiera  +6.58% (t= 0.4) | vs SPY +12.76%
-  500 ruedas | n=  66 | media  81.35% | mediana  37.70% | positivos  71.2% | vs día cualquiera +21.43% (t=-0.0) | vs SPY +44.19%
+Diferencia Momentum + NO inflada menos Momentum + inflada: -1.4% anual | t=-0.2 | meses 122 | gana 52%
 
-## 3 o más insiders en 30 días  (n=18, acciones=16)
-  120 ruedas | n=  18 | media   1.07% | mediana   0.77% | positivos  50.0% | vs día cualquiera  -9.43% (t=-1.2) | vs SPY -10.05%
-  250 ruedas | n=  18 | media  27.73% | mediana   6.89% | positivos  61.1% | vs día cualquiera  +4.26% (t= 0.1) | vs SPY  +6.95%
-  500 ruedas | n=  15 | media  32.15% | mediana  23.86% | positivos  66.7% | vs día cualquiera -34.21% (t=-1.3) | vs SPY  -9.67%
+Diferencia NO inflada (todas) menos Inflada (todas): +0.2% anual | t=0.0 | meses 153 | gana 52%
 
-## Monto >= US$ 100.000  (n=677, acciones=158)
-  120 ruedas | n= 677 | media  11.25% | mediana   6.64% | positivos  63.1% | vs día cualquiera  +2.09% (t=-0.3) | vs SPY  +3.25%
-  250 ruedas | n= 647 | media  26.80% | mediana  12.44% | positivos  63.7% | vs día cualquiera  +5.47% (t=-0.5) | vs SPY +10.11%
-  500 ruedas | n= 560 | media  62.23% | mediana  29.68% | positivos  75.2% | vs día cualquiera +14.62% (t=-0.1) | vs SPY +26.52%
+## Por año: Momentum + calidad + NO inflada vs universo | Momentum + calidad vs universo | Momentum + inflada vs universo
+  2014:   +4.8% |   +6.8% |  +25.9%
+  2015:  +16.2% |  +11.3% |   -8.3%
+  2016:  -21.2% |  -22.6% |  +11.4%
+  2017:  +14.8% |  +17.3% |   -1.2%
+  2018:   +1.8% |   -1.7% |  +14.2%
+  2019:   +5.0% |   +5.7% |   +0.9%
+  2020:  -18.2% |  -12.9% |  +52.4%
+  2021:   +3.9% |   -0.3% |  -17.3%
+  2022:   +4.9% |   +1.0% |   -6.5%
+  2023:   +7.8% |   +9.0% |   +9.3%
+  2024:   -8.7% |   -1.3% |  +25.0%
+  2025:   +9.7% |   +4.7% |   -6.7%
+  2026:   +9.5% |   -1.3% |  -27.0%
 
-## Monto >= US$ 1 millón  (n=222, acciones=96)
-  120 ruedas | n= 222 | media  11.63% | mediana   6.82% | positivos  63.1% | vs día cualquiera  +0.85% (t=-0.0) | vs SPY  +4.35%
-  250 ruedas | n= 206 | media  34.65% | mediana  12.75% | positivos  65.0% | vs día cualquiera  +8.05% (t= 0.1) | vs SPY +19.55%
-  500 ruedas | n= 180 | media  85.62% | mediana  36.42% | positivos  75.6% | vs día cualquiera +24.00% (t= 0.7) | vs SPY +51.30%
+## Control: márgenes vs su historia en casos conocidos (z>1,5 = inflada)
+  MU: 2015: 19% (hist 11%, z +0.7) | 2016: 1% (hist 8%, z -0.7) | 2020: 14% (hist 20%, z -0.3) | 2021: 23% (hist 20%, z +0.2) | 2022: 32% (hist 30%, z +0.1) | 2026: 75% (hist 23%, z +1.9)
+  DELL: 2020: 4% (hist -1%, z +1.4) | 2021: 6% (hist -0%, z +1.6) | 2022: 4% (hist 3%, z +0.4) | 2026: 9% (hist 6%, z +1.8)
+  NVDA: 2017: 31% (hist 15%, z +3.3) | 2018: 37% (hist 16%, z +2.6) | 2019: 22% (hist 25%, z -0.3) | 2020: 27% (hist 27%, z -0.0) | 2022: 27% (hist 32%, z -1.0) | 2023: 33% (hist 27%, z +0.9) | 2024: 62% (hist 28%, z +3.0) | 2025: 58% (hist 34%, z +1.5) | 2026: 65% (hist 50%, z +0.9)
+  WDC: 2014: 11% (hist 12%, z -0.1) | 2015: 10% (hist 11%, z -0.3) | 2019: -5% (hist 11%, z -3.2) | 2020: 3% (hist 7%, z -0.6) | 2021: 11% (hist 6%, z +0.7) | 2025: 20% (hist 6%, z +1.2) | 2026: 39% (hist 12%, z +1.9)
+  INTC: 2017: 27% (hist 25%, z +1.1) | 2018: 32% (hist 25%, z +2.7) | 2019: 30% (hist 27%, z +1.0) | 2020: 31% (hist 29%, z +0.6) | 2021: 26% (hist 30%, z -1.2) | 2023: -7% (hist 28%, z -2.8) | 2024: -18% (hist 25%, z -2.8) | 2025: -4% (hist 2%, z -0.4) | 2026: 3% (hist -3%, z +0.4)
+  CAT: 2018: 14% (hist 9%, z +1.3) | 2019: 15% (hist 10%, z +1.2) | 2020: 12% (hist 11%, z +0.1) | 2021: 14% (hist 13%, z +0.2) | 2022: 14% (hist 13%, z +0.2) | 2023: 17% (hist 14%, z +1.8) | 2024: 20% (hist 14%, z +2.3) | 2025: 18% (hist 14%, z +1.1) | 2026: 18% (hist 17%, z +0.5)
+  AMD: 2018: 8% (hist -7%, z +1.9) | 2019: 5% (hist -5%, z +1.2) | 2020: 13% (hist 4%, z +1.0) | 2021: 20% (hist 7%, z +1.7) | 2022: 11% (hist 10%, z +0.2) | 2023: -0% (hist 11%, z -1.7) | 2024: 6% (hist 11%, z -0.7) | 2025: 9% (hist 9%, z +0.0) | 2026: 18% (hist 8%, z +1.3)
+  AAPL: 2018: 27% (hist 29%, z -0.9) | 2019: 25% (hist 27%, z -1.2) | 2020: 24% (hist 27%, z -1.3) | 2021: 30% (hist 27%, z +1.6) | 2022: 30% (hist 27%, z +1.6) | 2023: 30% (hist 27%, z +1.1) | 2024: 32% (hist 29%, z +0.8) | 2025: 32% (hist 30%, z +0.7) | 2026: 33% (hist 31%, z +1.0)
+  MSFT: 2018: 32% (hist 27%, z +1.0) | 2019: 35% (hist 27%, z +1.6) | 2020: 38% (hist 28%, z +1.5) | 2021: 42% (hist 33%, z +1.5) | 2022: 42% (hist 37%, z +0.9) | 2023: 43% (hist 40%, z +0.9) | 2024: 44% (hist 42%, z +1.0) | 2025: 46% (hist 42%, z +1.9) | 2026: 47% (hist 44%, z +1.4)
+  COST: 2011: 3% (hist 3%, z +0.0) | 2014: 3% (hist 3%, z +0.0) | 2015: 3% (hist 3%, z +0.2) | 2016: 3% (hist 3%, z +0.1) | 2020: 3% (hist 3%, z +0.1) | 2021: 3% (hist 3%, z +0.1) | 2022: 3% (hist 3%, z +0.1) | 2025: 4% (hist 3%, z +0.2) | 2026: 4% (hist 4%, z +0.2)
 
-## Aumenta su tenencia 10% o más  (n=517, acciones=154)
-  120 ruedas | n= 517 | media  10.24% | mediana   6.56% | positivos  60.3% | vs día cualquiera  +1.48% (t= 0.4) | vs SPY  +1.85%
-  250 ruedas | n= 493 | media  22.73% | mediana  11.55% | positivos  62.3% | vs día cualquiera  +2.50% (t=-1.3) | vs SPY  +5.51%
-  500 ruedas | n= 432 | media  49.47% | mediana  29.62% | positivos  73.6% | vs día cualquiera  +7.80% (t=-0.2) | vs SPY +13.84%
-
-## Caída de 30% o más desde máximo 12m  (n=275, acciones=102)
-  120 ruedas | n= 275 | media  16.72% | mediana   9.16% | positivos  57.8% | vs día cualquiera  +5.38% (t=-1.2) | vs SPY  +6.58%
-  250 ruedas | n= 265 | media  48.38% | mediana  22.32% | positivos  65.3% | vs día cualquiera +20.38% (t= 0.3) | vs SPY +27.44%
-  500 ruedas | n= 222 | media 105.58% | mediana  48.57% | positivos  72.5% | vs día cualquiera +42.64% (t= 0.4) | vs SPY +65.05%
-
-## Barata: P/E bajo su mediana de 5 años  (n=134, acciones=53)
-  120 ruedas | n= 134 | media  10.78% | mediana   7.70% | positivos  66.4% | vs día cualquiera  +3.09% (t= 0.3) | vs SPY  +0.69%
-  250 ruedas | n= 124 | media  22.68% | mediana   8.25% | positivos  60.5% | vs día cualquiera  +5.64% (t=-0.3) | vs SPY  +2.98%
-  500 ruedas | n= 108 | media  39.60% | mediana  35.67% | positivos  69.4% | vs día cualquiera  +7.97% (t= 0.7) | vs SPY  -0.69%
-
-## Cara: P/E sobre su mediana de 5 años  (n=137, acciones=49)
-  120 ruedas | n= 137 | media   9.64% | mediana   6.13% | positivos  62.8% | vs día cualquiera  -0.54% (t=-0.2) | vs SPY  +1.77%
-  250 ruedas | n= 129 | media  20.43% | mediana  10.17% | positivos  65.1% | vs día cualquiera  -3.04% (t=-0.7) | vs SPY  +4.06%
-  500 ruedas | n= 105 | media  41.39% | mediana  25.04% | positivos  81.9% | vs día cualquiera  -3.74% (t=-0.5) | vs SPY  +6.82%
-
-## CEO/CFO + caída 30%  (n=73, acciones=46)
-  120 ruedas | n=  73 | media   8.71% | mediana  -0.29% | positivos  49.3% | vs día cualquiera  -1.89% (t=-1.1) | vs SPY  +0.45%
-  250 ruedas | n=  70 | media  38.39% | mediana  13.09% | positivos  57.1% | vs día cualquiera +12.55% (t= 0.4) | vs SPY +22.05%
-  500 ruedas | n=  59 | media  82.54% | mediana  27.42% | positivos  66.1% | vs día cualquiera +26.84% (t= 0.3) | vs SPY +48.52%
-
-## CEO/CFO + barata  (n=26, acciones=14)
-  120 ruedas | n=  26 | media  13.25% | mediana   3.85% | positivos  57.7% | vs día cualquiera  +3.09% (t= 0.0) | vs SPY  +2.41%
-  250 ruedas | n=  22 | media  34.05% | mediana   4.82% | positivos  54.5% | vs día cualquiera +10.73% (t= 0.2) | vs SPY +17.75%
-  500 ruedas | n=  19 | media  34.73% | mediana -13.92% | positivos  42.1% | vs día cualquiera  +6.53% (t=-0.1) | vs SPY  -3.23%
-
-## 2+ insiders + caída 30%  (n=33, acciones=26)
-  120 ruedas | n=  33 | media   8.11% | mediana   4.01% | positivos  54.5% | vs día cualquiera  -2.68% (t=-1.2) | vs SPY  -2.34%
-  250 ruedas | n=  32 | media  46.82% | mediana  24.55% | positivos  65.6% | vs día cualquiera +20.57% (t= 0.4) | vs SPY +26.04%
-  500 ruedas | n=  24 | media 128.97% | mediana  38.47% | positivos  66.7% | vs día cualquiera +56.62% (t=-0.2) | vs SPY +86.95%
-
-## 2+ insiders + barata  (n=13, acciones=7)
-  120 ruedas | n=  13 | media  19.23% | mediana  24.57% | positivos  76.9% | vs día cualquiera  +9.13% (t= 0.7) | vs SPY  +6.54%
-  250 ruedas | n=  13 | media  51.88% | mediana  43.78% | positivos  69.2% | vs día cualquiera +28.41% (t= 0.5) | vs SPY +33.44%
-  500 ruedas | n=  12 | media  74.08% | mediana  44.21% | positivos  58.3% | vs día cualquiera +38.41% (t= 0.9) | vs SPY +27.54%
-
-## 2+ insiders + CEO/CFO  (n=46, acciones=35)
-  120 ruedas | n=  46 | media   4.41% | mediana   4.93% | positivos  56.5% | vs día cualquiera  -4.74% (t=-1.4) | vs SPY  -4.60%
-  250 ruedas | n=  44 | media  29.58% | mediana   4.29% | positivos  54.5% | vs día cualquiera  +5.99% (t= 0.3) | vs SPY +12.84%
-  500 ruedas | n=  36 | media  63.10% | mediana  21.32% | positivos  55.6% | vs día cualquiera  +7.95% (t= 0.0) | vs SPY +26.81%
-
-## Monto >= 100k + barata o caída 30%  (n=260, acciones=108)
-  120 ruedas | n= 260 | media  14.09% | mediana   7.98% | positivos  60.4% | vs día cualquiera  +4.22% (t=-1.1) | vs SPY  +4.44%
-  250 ruedas | n= 249 | media  40.40% | mediana  17.60% | positivos  62.7% | vs día cualquiera +16.84% (t= 0.1) | vs SPY +19.92%
-  500 ruedas | n= 212 | media  94.35% | mediana  41.94% | positivos  73.6% | vs día cualquiera +41.55% (t= 0.3) | vs SPY +53.15%
-
-## Todas por año (250 ruedas)
-  2018: n= 134 | media   7.79% | vs día cualquiera -14.18% | positivos  59.7%
-  2019: n= 121 | media  19.00% | vs día cualquiera  +0.01% | positivos  56.2%
-  2020: n= 162 | media  62.58% | vs día cualquiera +42.38% | positivos  81.5%
-  2021: n= 107 | media   2.77% | vs día cualquiera -24.49% | positivos  43.0%
-  2022: n= 138 | media  12.26% | vs día cualquiera -13.53% | positivos  59.4%
-  2023: n= 111 | media  29.11% | vs día cualquiera +10.22% | positivos  70.3%
-  2024: n=  78 | media  29.55% | vs día cualquiera  +6.15% | positivos  69.2%
-  2025: n= 131 | media  36.02% | vs día cualquiera +10.11% | positivos  60.3%
-  2026: n=  40 | media    nan% | vs día cualquiera   +nan% | positivos   0.0%
+Sin datos SEC: 000660.KS, ADP, AIG, AVY, BAC, BBVA, BG, BK, BMY, BX, C, CAR, COP, CVX, DD, DOW, DTEGY, GS, HOOD, HSBC, IBKR, IBM, JPM, LAC, LLY, LYG, MFG, MMC, MRK, MS, NEM, NG, NKE, NMR, NSANY, NU, NUE, NVS, NXE, O, OKLO, ORAN, OXY, PBI, PCAR, PCRFY, PFE, PSX, ROKU, SCHW, SHEL, SIEGY, SPCX, TIIAY, USB, WELL, WFC, XOM, XRX
