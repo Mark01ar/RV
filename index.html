@@ -485,6 +485,7 @@ main{padding-left:28px;padding-right:28px}
 .emaf{font-size:13px;letter-spacing:3px;white-space:nowrap;cursor:help}.emaf i{font-style:normal}
 .tnov{max-width:260px;white-space:normal;font-size:12px}
 .tec-top h2{margin:0 0 4px}.tec-top p{margin:0 0 14px;font-size:13px}
+.tkp.tkps small{display:block;margin-top:2px}
 .tkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.tkp div{background:var(--panel);border-radius:12px;padding:10px 14px}.tkp span{display:block;color:var(--muted);font-size:11.5px}.tkp b{font-size:22px;font-weight:700}.tkp small{font-size:12px;color:var(--muted);font-weight:400}
 .tec{font-weight:700;font-size:12px;white-space:nowrap}.tec-ow{color:var(--pos)}.tec-uw{color:var(--neg)}
 .tlad{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;margin-top:8px}.tlad td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}.tlad td.l{text-align:left}.tlad tr.hoy td{font-weight:700;background:var(--panel2)}.tlad tr.obj td.l{color:var(--pos)}.tlad tr.stp td.l{color:var(--neg)}.tlad tr.ma td.l{color:var(--blue)}
@@ -651,6 +652,7 @@ const TABS = [
   {id:"hoy", t:"Hoy", ok:true},
   {id:"lista", t:"Lista", ok:true},
   {id:"tecnico", t:"Técnico", ok:true},
+  {id:"seguimiento", t:"Seguimiento", ok:true},
   {id:"empresas", t:"Empresas", ok:true},
   {id:"factores", t:"Factores", ok:true},
   {id:"macro", t:"Macro", ok:true}
@@ -896,6 +898,7 @@ function render(){
   if (tab==="macro") return macro(m);
   if (tab==="factores"){ if (EST.sel) return ficha(m, EST.sel); return factoresTab(m); }
   if (tab==="tecnico"){ if (EST.sel) return ficha(m, EST.sel); return tecnicoTab(m); }
+  if (tab==="seguimiento") return seguimientoTab(m);
   if (tab==="lista"){ if (EST.vista==="cmp" && CMP.length) return comparador(m); if (EST.sel) return ficha(m, EST.sel); return lista(m); }
   return empresas(m);
 }
@@ -918,7 +921,7 @@ const fch2 = f => f ? new Date(f+"T12:00").toLocaleDateString("es-AR",{day:"2-di
 const dias = s => s ? Math.round((new Date(s) - new Date())/864e5) : null;
 const PAIS = {"United States":"EE.UU.","Taiwan":"Taiwán","Brazil":"Brasil","China":"China","South Korea":"Corea","Netherlands":"Países Bajos","Japan":"Japón","United Kingdom":"Reino Unido","Germany":"Alemania","Switzerland":"Suiza","Argentina":"Argentina","Uruguay":"Uruguay","Luxembourg":"Luxemburgo","Canada":"Canadá","Israel":"Israel","Colombia":"Colombia","South Africa":"Sudáfrica","Denmark":"Dinamarca","Ireland":"Irlanda","Australia":"Australia","Nigeria":"Nigeria","Bermuda":"Bermudas","Singapore":"Singapur"};
 
-const PESOS = {calidad:25, crecimiento:20, solidez:15, valuacion:15, analistas:15, tendencia:10};
+const PESOS = {calidad:15, solidez:10, crecimiento:5, valuacion:20, analistas:25, tendencia:25};
 function general(n){ if (!n) return null; if (n.general!=null) return n.general; const k = Object.keys(PESOS).filter(k=>n[k]!=null); if (k.length<3) return null; return Math.round(k.reduce((s,x)=>s+n[x]*PESOS[x],0)/k.reduce((s,x)=>s+PESOS[x],0)*10)/10; }
 const BQDE = b => (BQ?.bloques||[]).find(x=>x.empresas.includes(b));
 const lerp = (x, pts) => { if (x==null) return null; if (x<=pts[0][0]) return pts[0][1]; for (let i=1;i<pts.length;i++) if (x<=pts[i][0]) { const [a,va]=pts[i-1],[b,vb]=pts[i]; return va+(vb-va)*(x-a)/(b-a); } return pts[pts.length-1][1]; };
@@ -1444,7 +1447,7 @@ async function lista(m){
   const th = (k,t,c="") => `<th class="${c}" data-s="${k}">${t}${EST.sort===k?(EST.dir>0?" ▲":" ▼"):""}</th>`;
   m.innerHTML = `<details class="help"><summary>Cómo leer esta lista</summary>
     <p>Las ${L.length} empresas con CEDEAR más operadas en BYMA. Tocá una fila para abrir su ficha; marcá hasta 4 para comparar sus precios.</p>
-    <dl><dt>Nota</dt><dd>Resumen de la ficha: calidad 25%, crecimiento 20%, solidez 15%, valuación 15%, analistas 15% y tendencia 10%. Sirve para ordenar y ubicarse rápido; no es una señal de compra.</dd>
+    <dl><dt>Nota</dt><dd>Resumen de la ficha: analistas 25%, tendencia 25%, valuación 20%, calidad 15%, solidez 10% y crecimiento 5%. Los pesos siguen la evidencia: las revisiones de los analistas y la tendencia son lo que más anticipó en los estudios; el crecimiento esperado suele estar ya en el precio. Sirve para ordenar y ubicarse rápido; no es una señal de compra. Si funciona o no se mide en la pestaña Seguimiento.</dd>
     <dt>Perfil</dt><dd>Para qué tipo de cliente encaja por cuánto se mueve. Conservador: volatilidad anual menor a 25% y peor caída de los últimos 5 años menor a 35%. Moderado: volatilidad menor a 45% y caída menor a 55%. Agresivo: el resto. Si la empresa tiene mucha deuda (solidez menor a 4) sube un escalón. Pasá el mouse por encima para ver los números.</dd>
     <dt>Calidad, Solidez, Crecim., Valuac., Tendencia, Analistas</dt><dd>Las notas de 1 a 10 que arman la nota general. Tocá el encabezado para ordenar por cada una.</dd>
     <dt>Lo mueve</dt><dd>Los factores que la mueven más allá del mercado, con relación sólida. ✔: firme. Vacío: se mueve sobre todo por su propio negocio.</dd>
@@ -1568,7 +1571,7 @@ async function bloquePag(m, id){
     ${hoy.length?`<div class="bhoy"><span>El bloque hoy</span><ul class="lst">${hoy.map(h=>`<li>${h}</li>`).join("")}</ul></div>`:""}</section>
   ${sec("Ranking del bloque", L?"nota del bloque con las métricas del nicho":"nota general · lectura en preparación", `<div class="wrap" style="max-height:none"><table class="tb2 rk"><thead><tr><th class="l">CEDEAR</th><th class="l">Empresa</th><th>${L?"Nota del bloque":"Nota general"}</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead>
   <tbody>${fil.map((r,i)=>`<tr data-e="${esc(r.x.ticker)}" style="cursor:pointer"><td class="tk l"><span class="pos-n">${i+1}</span>${logoImg(r.x.byma,"logo-s")}${esc(r.x.byma)}</td><td class="nm l">${esc(r.x.nombre)}</td><td>${chip(r.n)}</td>${cols.map(c=>`<td>${r.f?c[1](r.k):"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-  <details class="help" style="margin-top:10px"><summary>Cómo se arma la nota</summary><p class="mut small">${L?esc(L.pesos_txt):"Nota general: calidad 25%, crecimiento 20%, solidez 15%, valuación 15%, analistas 15%, tendencia 10%."} Sirve para ordenar dentro del bloque; no es una señal de compra.${L&&L.ciclico?" P/E del ciclo: precio dividido por la ganancia promedio de hasta 10 años.":""}</p></details>`, "main")}
+  <details class="help" style="margin-top:10px"><summary>Cómo se arma la nota</summary><p class="mut small">${L?esc(L.pesos_txt):"Nota general: analistas 25%, tendencia 25%, valuación 20%, calidad 15%, solidez 10%, crecimiento 5%."} Sirve para ordenar dentro del bloque; no es una señal de compra.${L&&L.ciclico?" P/E del ciclo: precio dividido por la ganancia promedio de hasta 10 años.":""}</p></details>`, "main")}
   ${cuadroBloque(bl)}
   ${L?`<section class="fgrid" style="align-items:start">${sec("Cómo gana plata el nicho","",`<p class="lect">${esc(L.negocio)}</p>`)}
     ${sec("Qué mirar","",`<ul class="lst">${L.mirar.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><h4>Riesgos del nicho</h4><ul class="lst">${L.riesgos.map(t=>`<li>${esc(t)}</li>`).join("")}</ul><h4>En cada balance</h4><ul class="lst">${L.balance.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`)}</section>
@@ -1848,6 +1851,60 @@ function emaFlechas(e){
   if (!e) return `<span class="mut">—</span>`;
   const tt = EMAK.filter(k=>e[k]).map(k=>`EMA ${k}: ${EMAE[e[k].est][2]} (${pct(e[k].pend,1)} en 5 ruedas); precio ${pct(e[k].d,1)}`).join("\n");
   return `<span class="emaf" title="${esc(tt)}">${EMAK.map(k=>e[k]?`<i style="color:${EMAE[e[k].est][1]}">${EMAE[e[k].est][0]}</i>`:`<i class="mut">·</i>`).join("")}</span>`;
+}
+
+let SEG = null;
+async function seguimientoTab(m){
+  if (!SEG){ m.innerHTML = `<p class="mut">Cargando…</p>`; try{ const r = await fetch("data/seguimiento.json?v="+Date.now()); SEG = r.ok ? await r.json() : {}; }catch(e){ SEG = {}; } }
+  const rk = SEG.ranking || {}, A = rk.acumulado || {}, S = rk.serie || [], I = SEG.ideas || [];
+  const sem = rk.semanas || 0;
+  const QN = {"1":"Mejor 20%","2":"Segundo 20%","3":"Medio","4":"Cuarto 20%","5":"Peor 20%"};
+  const col = {"1":"#3b9fd6","5":"#c4962e","spy":"#8a93ad"};
+  let graf = `<p class="mut">Todavía no hay suficientes fotos semanales.</p>`;
+  if (S.length >= 2){
+    const W = 640, H = 330, L = 50, R = 150, T = 16, B = 36, pw = W-L-R, ph = H-T-B;
+    const ks = ["1","5","spy"], vals = S.flatMap(p=>ks.map(k=>p[k]).filter(v=>v!=null));
+    let lo = Math.min(0,...vals), hi = Math.max(0,...vals); const pad = (hi-lo)*0.12 || 0.01; lo -= pad; hi += pad;
+    const x = i => L + pw*i/(S.length-1), y = v => T + ph*(1-(v-lo)/(hi-lo));
+    const paso = (hi-lo) > 0.2 ? 0.05 : (hi-lo) > 0.08 ? 0.02 : 0.01;
+    let g = "";
+    for (let v = Math.ceil(lo/paso)*paso; v <= hi; v += paso){ const yy = y(v); g += `<line x1="${L}" x2="${L+pw}" y1="${yy}" y2="${yy}" stroke="${Math.abs(v)<1e-9?"#5d6a92":"#1f2a4c"}" stroke-width="1"/><text x="${L-8}" y="${yy+4}" fill="#7d89b0" font-size="15" text-anchor="end">${Math.abs(v)<1e-9?0:(v*100).toFixed(0)}%</text>`; }
+    S.forEach((p,i)=>{ if (i===0 || i===S.length-1 || S.length<=8) g += `<text x="${x(i)}" y="${T+ph+22}" fill="#7d89b0" font-size="15" text-anchor="middle">${fch2(p.f)}</text>`; });
+    const lab = {"1":"Mejor 20%","5":"Peor 20%","spy":"S&P 500"};
+    ks.forEach(k=>{ const pts = S.map((p,i)=>p[k]==null?null:[x(i),y(p[k])]).filter(Boolean); if (pts.length<2) return;
+      g += `<path d="M${pts.map(q=>q.join(",")).join(" L")}" fill="none" stroke="${col[k]}" stroke-width="2.5" stroke-dasharray="${k==="spy"?"6 5":""}" stroke-linejoin="round"/>`;
+      const u = pts[pts.length-1]; g += `<circle cx="${u[0]}" cy="${u[1]}" r="4.5" fill="${col[k]}"/><text x="${u[0]+10}" y="${u[1]+4}" fill="#e8ecf7" font-size="15" font-weight="600">${lab[k]} ${pct(S[S.length-1][k],1)}</text>`; });
+    graf = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Rendimiento acumulado del mejor y el peor 20% del ranking contra el S&P 500">${g}</svg>
+      <div class="ley" style="display:flex;gap:18px;font-size:13px;color:var(--muted);flex-wrap:wrap;margin-top:6px"><span><i style="display:inline-block;width:18px;height:3px;background:${col["1"]};vertical-align:middle"></i> Mejor 20% del ranking</span><span><i style="display:inline-block;width:18px;height:3px;background:${col["5"]};vertical-align:middle"></i> Peor 20%</span><span><i style="display:inline-block;width:18px;height:0;border-top:3px dashed ${col["spy"]};vertical-align:middle"></i> S&P 500</span></div>`;
+  }
+  const dif = (A["1"]!=null && A["5"]!=null) ? A["1"]-A["5"] : null;
+  const aviso = sem < 26 ? `<div class="aviso">Van ${sem} semana${sem===1?"":"s"}. Con menos de 6 meses el resultado es casi todo ruido: una semana mala o buena de un sector mueve todo. Mirarlo en serio recién a partir de 6 a 12 meses.</div>` : "";
+  const qrows = ["1","2","3","4","5"].map(k=>`<tr><td class="l">${QN[k]}</td><td class="${cls(A[k])}">${pct(A[k],1)}</td><td class="${cls(A[k]!=null&&A.spy!=null?A[k]-A.spy:null)}">${A[k]!=null&&A.spy!=null?pct(A[k]-A.spy,1):"—"}</td></tr>`).join("");
+  const ow = I.filter(z=>z.tipo==="OW"), uw = I.filter(z=>z.tipo==="UW"), prom = a => a.length ? a.reduce((s,z)=>s+(z.a_favor||0),0)/a.length : null;
+  const hits = I.filter(z=>z.a_favor>0).length;
+  const irows = [...I].sort((a,b)=>(b.a_favor??-9)-(a.a_favor??-9)).map(z=>`<tr><td class="l"><b>${esc(z.ticker)}</b></td><td class="l" style="color:${z.tipo==="OW"?"var(--pos)":"var(--neg)"}">${z.tipo}</td><td>${fch2(z.desde)}</td><td>${z.dias}</td><td class="${cls(z.ret)}">${pct(z.ret,1)}</td><td class="${cls(z.spy)}">${pct(z.spy,1)}</td><td class="${cls(z.a_favor)}"><b>${pct(z.a_favor,1)}</b></td></tr>`).join("");
+  m.innerHTML = `<section class="tec-top"><h2>Seguimiento</h2><p class="mut">¿Funciona el sistema? Se mide hacia adelante, sin acomodar nada después: cada sábado se guarda una foto del ranking y acá se ve cómo rindieron, desde entonces, las mejor y las peor rankeadas, y tus ideas OW/UW contra el S&P 500.</p></section>
+  ${aviso}
+  <div class="tkp tkps" style="margin-top:12px">
+    <div><span>Desde</span><b style="font-size:18px">${SEG.inicio?fch2(SEG.inicio):"—"}</b><small>${sem} semana${sem===1?"":"s"} · precios al ${SEG.precios_al?fch2(SEG.precios_al):"—"}</small></div>
+    <div><span>Mejor 20% del ranking</span><b class="${cls(A["1"])}">${pct(A["1"],1)}</b></div>
+    <div><span>Peor 20%</span><b class="${cls(A["5"])}">${pct(A["5"],1)}</b></div>
+    <div><span>Diferencia</span><b class="${cls(dif)}">${pct(dif,1)}</b><small>el mejor le ganó al peor en ${rk.semanas_mejor_gana||0} de ${sem} semanas</small></div>
+    <div><span>S&P 500</span><b class="${cls(A.spy)}">${pct(A.spy,1)}</b></div>
+  </div>
+  <section class="fgrid">
+    <div class="card" style="grid-column:1/-1"><h3>Rendimiento acumulado desde la primera foto</h3>${graf}
+      <p class="mut small" style="margin-top:8px">Cada semana se arman cinco grupos según el puntaje total del ranking de ese momento y se mide cuánto rindió cada grupo (promedio simple, precio en dólares de la acción en EE.UU.) hasta la foto siguiente. Las semanas se van encadenando. Si el sistema sirve, el mejor 20% le tiene que ganar al peor 20% de forma consistente, y en lo posible al S&P 500.</p></div>
+    <div class="card"><h3>Los cinco grupos</h3><table class="tlad"><thead><tr><td class="l mut">Grupo</td><td class="mut">Acumulado</td><td class="mut">vs. S&P 500</td></tr></thead><tbody>${qrows}</tbody></table>
+      <p class="mut small" style="margin-top:8px">Lo ideal es una escalera: cada grupo rinde más que el de abajo.</p></div>
+    <div class="card"><h3>Tus ideas OW/UW</h3>
+      <div class="tkp tkps" style="grid-template-columns:repeat(3,1fr);margin:4px 0 10px">
+        <div><span>A favor</span><b>${hits} <small>de ${I.length}</small></b></div>
+        <div><span>OW promedio</span><b class="${cls(prom(ow))}" style="font-size:18px">${pct(prom(ow),1)}</b><small>vs. S&P 500</small></div>
+        <div><span>UW promedio</span><b class="${cls(prom(uw))}" style="font-size:18px">${pct(prom(uw),1)}</b><small>a favor si bajó más</small></div></div>
+      <div class="wrap" style="max-height:340px;overflow:auto"><table class="tlad"><thead><tr><td class="l mut">Ticker</td><td class="l mut">Idea</td><td class="mut">Desde</td><td class="mut">Días</td><td class="mut">Rindió</td><td class="mut">S&P 500</td><td class="mut">A favor</td></tr></thead><tbody>${irows}</tbody></table></div>
+      <p class="mut small" style="margin-top:8px">"A favor" es cuánto le ganó al S&P 500 si es OW, o cuánto rindió menos si es UW, desde la fecha de carga en ideas.csv. Las ideas que se sacaron del archivo no se miden: si querés un historial completo, conviene marcarlas como cerradas en vez de borrarlas.</p></div>
+  </section>`;
 }
 const TECAYUDA = `<details class="help" style="margin-top:10px"><summary>Cómo cargar o cambiar un análisis</summary><p class="mut small">Se cargan en el archivo <b>data/tecnico.csv</b> del repositorio, aparte de las recomendaciones de <b>ideas.csv</b>. Una línea por empresa, con estas columnas separadas por coma: <b>ticker,tipo,desde,plazo,objetivo,objetivo2,stop,nota</b>. Por ejemplo: <b>NVDA,OW,2026-11-18,3 meses,175,190,140,Rebote en soporte de 145</b>.</p><ul class="mut small">
   <li><b>ticker:</b> el de EE.UU.</li>
