@@ -104,6 +104,50 @@ SEC_C = {"rev": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTa
          "cogs": ["CostOfGoodsAndServicesSold", "CostOfRevenue", "CostOfGoodsSold"], "rd": ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"],
          "pti": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"]}
 INST = {"ta", "ca", "cl", "eq", "cash", "cashsti", "sti", "ltd", "std"}
+SEC_TRIM = {}
+
+
+def sec_trim(g):
+    series = {}
+    for k in ("rev", "op", "ni"):
+        filas = []
+        for pri, n in enumerate(SEC_C[k]):
+            for e in g.get(n, {}).get("units", {}).get("USD", []):
+                if "start" not in e or e.get("form") not in ("10-Q", "10-Q/A", "10-K", "10-K/A"):
+                    continue
+                ini, fin = pd.Timestamp(e["start"]), pd.Timestamp(e["end"])
+                filas.append((ini, fin, (fin - ini).days, pri, pd.Timestamp(e["filed"]), float(e["val"])))
+        if not filas:
+            continue
+        d = pd.DataFrame(filas, columns=["ini", "fin", "dias", "pri", "filed", "val"]).sort_values(["pri", "filed"], ascending=[True, False])
+        d = d.groupby(["ini", "fin"], as_index=False).first()
+        q = d[(d["dias"] >= 80) & (d["dias"] <= 100)].sort_values("pri").drop_duplicates("fin").set_index("fin")["val"].to_dict()
+        a = d[(d["dias"] >= 330) & (d["dias"] <= 400)].sort_values("pri").drop_duplicates("fin").set_index("fin")["val"]
+        for fin, v in a.items():
+            if fin in q:
+                continue
+            prev = [x for x in q if fin - pd.Timedelta(days=330) < x < fin - pd.Timedelta(days=20)]
+            if len(prev) == 3:
+                q[fin] = v - sum(q[x] for x in prev)
+        series[k] = q
+    if "rev" not in series:
+        return []
+    out = []
+    for fin in sorted(series["rev"])[-16:]:
+        rev = series["rev"][fin]
+        op = series.get("op", {}).get(fin)
+        ni = series.get("ni", {}).get(fin)
+        out.append({"trimestre": fin.strftime("%Y-%m"), "ventas": rev, "ebit": op, "neto": ni,
+                    "m_ebit": op / rev if rev and op is not None else None})
+    return out
+
+
+def unir_trim(sec, yh):
+    if len(sec) <= len(yh):
+        return yh
+    ys = [pd.Timestamp(x["trimestre"]) for x in yh]
+    base = [x for x in sec if all(abs((pd.Timestamp(x["trimestre"]) - y).days) > 40 for y in ys)]
+    return sorted(base + yh, key=lambda x: x["trimestre"])[-12:]
 
 
 def sec_anual(ticker, cik):
@@ -115,6 +159,10 @@ def sec_anual(ticker, cik):
     except Exception:
         return None
     g = f.get("facts", {}).get("us-gaap", {})
+    try:
+        SEC_TRIM[ticker] = sec_trim(g)
+    except Exception:
+        SEC_TRIM[ticker] = []
     out = {}
     for k, nombres in SEC_C.items():
         rows = []
@@ -741,6 +789,7 @@ def main():
                 ficha = {**{k_: v for k_, v in e.items()}, "descripcion": info.get("longBusinessSummary"), "web": info.get("website"),
                          "empleados": num(info.get("fullTimeEmployees")), "precio_bloque": pb, "anual": an, "trimestral": trimestral(k, conv),
                          "analistas": ana, "pe_historia": hist_pe, "posicion": posicion(k, info)}
+                ficha["trimestral"] = unir_trim(SEC_TRIM.get(t, []), ficha["trimestral"])
                 ficha["ultimo_balance"] = ultimo_balance(ana, ficha["trimestral"])
                 ficha["pe_banda"] = banda_pe(an, s, mcap, precio)
                 ficha["dividendos"] = dividendos(k, info)
@@ -785,6 +834,8 @@ def main():
                 ficha["val"] = val
                 ficha["notas_abs"] = notas_absolutas(ficha)
                 e["proximo_balance"] = ana.get("proximo_balance")
+                e["crec_eps_1y"] = ana.get("crec_eps_1y")
+                e["px_val"] = precio
                 e["rev90"] = ana.get("rev_0y_90")
                 e["sorpresa_media"] = media([z["sorpresa"] for z in ana.get("sorpresas", [])])
                 e["arriba_abajo"] = ((ana.get("suben_30d") or 0) - (ana.get("bajan_30d") or 0)) / max((ana.get("suben_30d") or 0) + (ana.get("bajan_30d") or 0), 1)
@@ -798,7 +849,7 @@ def main():
             try:
                 fv = json.loads((OUT / f"{t}.json").read_text())
                 e["notas_abs"] = {c: (fv.get("notas") or {}).get(c) for c in ["calidad", "solidez", "crecimiento"]}
-                for c in ["proximo_balance", "rev90", "sorpresa_media", "arriba_abajo"]:
+                for c in ["proximo_balance", "rev90", "sorpresa_media", "arriba_abajo", "crec_eps_1y", "px_val"]:
                     e[c] = (previo.get(t) or {}).get(c)
                 e["proximo_balance"] = e["proximo_balance"] or (fv.get("analistas") or {}).get("proximo_balance")
                 e["riesgo"] = riesgo(fv)

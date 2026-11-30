@@ -486,6 +486,8 @@ main{padding-left:28px;padding-right:28px}
 .tnov{max-width:260px;white-space:normal;font-size:12px}
 .tec-top h2{margin:0 0 4px}.tec-top p{margin:0 0 14px;font-size:13px}
 .tkp.tkps small{display:block;margin-top:2px}
+.exg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}.exg>div{background:var(--panel2);border-radius:10px;padding:9px 11px}.exg span{display:block;font-size:12px;color:var(--muted)}.exg b{font-size:22px}.exg small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+.mlist{margin:0 0 6px;padding-left:18px}.mlist li{margin:3px 0}
 .tkp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.tkp div{background:var(--panel);border-radius:12px;padding:10px 14px}.tkp span{display:block;color:var(--muted);font-size:11.5px}.tkp b{font-size:22px;font-weight:700}.tkp small{font-size:12px;color:var(--muted);font-weight:400}
 .tec{font-weight:700;font-size:12px;white-space:nowrap}.tec-ow{color:var(--pos)}.tec-uw{color:var(--neg)}
 .tlad{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px;margin-top:8px}.tlad td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}.tlad td.l{text-align:left}.tlad tr.hoy td{font-weight:700;background:var(--panel2)}.tlad tr.obj td.l{color:var(--pos)}.tlad tr.stp td.l{color:var(--neg)}.tlad tr.ma td.l{color:var(--blue)}
@@ -1441,7 +1443,7 @@ async function lista(m){
   const q = (EST.lq||"").toLowerCase();
   const rows = L.filter(x=>(!q || (x.byma+" "+x.ticker+" "+x.nombre).toLowerCase().includes(q)) && (!EST.lb || BQDE(x.byma)?.id===EST.lb)
     && (!EST.lm || (EST.lm==="ninguno" ? !mot(x.byma).length : mot(x.byma).some(z=>z.f===EST.lm))) && (!EST.liq || x.liquidez===EST.liq) && (EST.lp==null || EST.lp==="" || perfil(x)===+EST.lp));
-  const V = {general:x=>x.notas?.general, perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>x.val?.pe_fwd>0?x.val.pe_fwd:null, mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null};
+  const V = {general:x=>x.notas?.general, perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>peVivo(x), exige:x=>exige(peVivo(x)), mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null};
   const val = x => (V[EST.sort]||(y=>y[EST.sort]))(x);
   rows.sort((a,b)=>{ const va=val(a), vb=val(b); if (va==null) return 1; if (vb==null) return -1; return (typeof va==="string" ? va.localeCompare(vb) : va-vb)*EST.dir; });
   const th = (k,t,c="") => `<th class="${c}" data-s="${k}">${t}${EST.sort===k?(EST.dir>0?" ▲":" ▼"):""}</th>`;
@@ -1452,7 +1454,8 @@ async function lista(m){
     <dt>Calidad, Solidez, Crecim., Valuac., Tendencia, Analistas</dt><dd>Las notas de 1 a 10 que arman la nota general. Tocá el encabezado para ordenar por cada una.</dd>
     <dt>Lo mueve</dt><dd>Los factores que la mueven más allá del mercado, con relación sólida. ✔: firme. Vacío: se mueve sobre todo por su propio negocio.</dd>
     <dt>vs MA200</dt><dd>Distancia al promedio de las últimas 200 ruedas.</dd>
-    <dt>P/E esp.</dt><dd>Precio sobre la ganancia que esperan los analistas para los próximos 12 meses.</dd>
+    <dt>Precio exige</dt><dd>Cuánto tiene que crecer por año la ganancia, durante 5 años, para justificar el precio de hoy (supone que después cotiza a 20 veces ganancias y que se pide 8% anual). Color según lo que esperan los analistas: verde = vara baja, azul = razonable, naranja = alta, rojo = muy alta, violeta = el precio descuenta que la ganancia caiga (típico de un pico de ciclo).</dd>
+    <dt>P/E esp.</dt><dd>Precio sobre la ganancia que esperan los analistas para los próximos 12 meses, con el precio de hoy.</dd>
     <dt>Premio</dt><dd>Cuánto más caro (+) o barato (−) cotiza el CEDEAR frente al CCL implícito de todo el mercado.</dd></dl></details>
   <div class="bar">
     <input id="lq" placeholder="Buscar ticker o empresa" value="${esc(EST.lq||"")}">
@@ -1463,11 +1466,11 @@ async function lista(m){
     <button class="btn" id="ecmp" style="margin:0" ${CMP.length<2?"disabled":""}>Comparar${CMP.length?` (${CMP.length})`:""}</button>${CMP.length?`<button class="btn" id="elim" style="margin:0">Limpiar</button>`:""}
     <span class="count">${rows.length} de ${L.length}</span>
   </div>
-  <div class="wrap lwrap"><table class="ltab"><thead><tr><th></th>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("bloque","Bloque","l")}${th("general","Nota")}${th("perfil","Perfil","l")}${SUBN.map(([k,t])=>th(k,t,"c-a sub")).join("")}${th("mueve","Lo mueve","l")}${th("vs_ma200","vs MA200")}${th("pefwd","P/E esp.")}${th("premio","Premio")}${th("liquidez","Liquidez","l c-liq")}${th("proximo_balance","Balance","c-bal")}</tr></thead>
+  <div class="wrap lwrap"><table class="ltab"><thead><tr><th></th>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("bloque","Bloque","l")}${th("general","Nota")}${th("perfil","Perfil","l")}${SUBN.map(([k,t])=>th(k,t,"c-a sub")).join("")}${th("mueve","Lo mueve","l")}${th("exige","Precio exige")}${th("vs_ma200","vs MA200")}${th("pefwd","P/E esp.")}${th("premio","Premio")}${th("liquidez","Liquidez","l c-liq")}${th("proximo_balance","Balance","c-bal")}</tr></thead>
   <tbody>${rows.map(x=>{ const ms = mot(x.byma); return `<tr data-e="${esc(x.ticker)}" style="cursor:pointer"><td><input type="checkbox" class="cmpk" data-c="${esc(x.ticker)}" ${CMP.includes(x.ticker)?"checked":""}></td>
     <td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td><td class="nm l ln">${esc(x.nombre)}</td><td class="l mut">${esc(BQDE(x.byma)?.nombre||"—")}</td><td>${chip(x.notas?.general)}</td><td class="l">${perfTag(x)}</td>${SUBN.map(([k])=>`<td class="c-a sub">${mini(x.notas?.[k])}</td>`).join("")}
     <td class="l lm">${ms.length?ms.map(z=>`${esc(FX.F[z.f]?.nombre||z.f)}${okm(FX.empresas[x.byma].f[z.f]?.v)}`).join(" · "):'<span class="mut">—</span>'}</td>
-    <td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td><td>${x.val?.pe_fwd>0?nx(x.val.pe_fwd)+"x":"—"}</td>
+    <td>${(()=>{ const g = exige(peVivo(x)), V = vara(g, x.crec_eps_1y); return g==null ? '<span class="mut">—</span>' : `<span title="${V?esc(V.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${V?.c||"inherit"}">${pct(g,0)}</span>`; })()}</td><td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td><td>${(()=>{ const p = peVivo(x); return p ? nx(p)+"x" : "—"; })()}</td>
     <td class="${x.premio>0.03?"neg":x.premio<-0.03?"pos":""}">${pct(x.premio)}</td><td class="l c-liq"><span class="tag ${(x.liquidez||"").split(" ")[0]}">${esc(x.liquidez)}</span></td><td class="c-bal">${fch2(x.proximo_balance)}</td></tr>`; }).join("")}</tbody></table></div>`;
   const re = ()=>lista(m);
   m.querySelector("#lq").oninput = e=>{EST.lq=e.target.value; re(); const i=m.querySelector("#lq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
@@ -1638,6 +1641,56 @@ const FGRUPO = {resumen:["resumen"], narrativa:["narrativa","nicho","vigilar"], 
 const FVIEJA = {nicho:"narrativa", vigilar:"narrativa", analisis:"narrativa", valuacion:"numeros", analistas:"mercado", cedear:"mercado", posicion:"mercado"};
 const logoImg = (b, cls="logo") => `<img class="${cls}${(LM||{})[b]?" osc":""}" src="data/logos/${encodeURIComponent(b)}.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} sinlogo',textContent:'${esc(b).slice(0,2)}'}))">`;
 
+const EXR = 0.08, EXPE = 20;
+const peVivo = (x, f) => { const v = (f||x||{}).val?.pe_fwd ?? x?.val?.pe_fwd; if (!(v>0)) return null; const pv = x?.px_val || f?.precio, pa = x?.precio || f?.precio; return pv && pa ? v*pa/pv : v; };
+const exige = pe => pe>0 ? Math.pow(pe*Math.pow(1+EXR,5)/EXPE, 1/4) - 1 : null;
+function vara(g, esp){
+  if (g==null) return null;
+  if (g < 0) return {t:"Descuenta caída", c:"#b49cf0", d:esp==null?null:g-esp};
+  if (esp==null) return {t:"Sin estimación", c:"var(--muted)"};
+  const d = g - esp;
+  if (d <= -0.10) return {t:"Vara baja", c:"var(--pos)", d};
+  if (d <= 0.05) return {t:"Vara razonable", c:"var(--blue)", d};
+  if (d <= 0.15) return {t:"Vara alta", c:"#e8b860", d};
+  return {t:"Vara muy alta", c:"var(--neg)", d};
+}
+function exigeCard(f, x){
+  const pe = peVivo(x, f), g = exige(pe), esp = (f.analistas||{}).crec_eps_1y ?? x?.crec_eps_1y, V = vara(g, esp);
+  const pico = f.ciclo_val?.estado==="pico";
+  if (g==null) return `<div class="card"><h3>Qué exige el precio</h3><p class="lect">${f.tipo==="cripto"?"Su precio depende sobre todo del bitcoin, no de sus ganancias: este cálculo no aplica.":"No hay ganancia esperada positiva para los próximos 12 meses: el precio apuesta a ganancias que todavía no existen. Cuanto más lejos estén, más riesgo."}</p></div>`;
+  let txt;
+  if (g < 0) txt = `Con el precio de hoy, el mercado descuenta que la ganancia <b>caiga ${pct(Math.abs(g),0).replace("+","")} por año</b> durante 5 años. ${esp!=null&&esp>0?`Los analistas, en cambio, esperan que suba ${pct(esp,0).replace("+","")} el año próximo. `:""}${pico?"Es lo típico en un pico de ciclo: el mercado no cree que estas ganancias duren.":"O el mercado no cree que estas ganancias duren, o ve un riesgo que los analistas no."}`;
+  else txt = `Para justificar el precio de hoy, la ganancia por acción tiene que crecer <b>${pct(g,0).replace("+","")} por año durante 5 años</b>. ${esp!=null?`Los analistas esperan ${pct(esp,0)} el año próximo. `:""}${V.d==null?"":V.d<=-0.10?"El precio pide menos de lo que se espera: si se cumplen las estimaciones, hay margen de suba.":V.d<=0.05?"Lo que pide el precio está en línea con lo que se espera.":V.d<=0.15?"El precio pide más de lo que se espera: necesita que la empresa sorprenda.":"El precio pide mucho más de lo que se espera: cualquier decepción puede pegar fuerte."}${pico&&g<0.05?" Ojo: las ganancias están en un pico de ciclo.":""}`;
+  return `<div class="card"><h3>Qué exige el precio <span class="mut">· con el precio de hoy</span></h3>
+    <div class="exg"><div><span>El precio exige</span><b class="${g<0?"neg":""}">${pct(g,0)}<small> por año</small></b></div><div><span>Analistas, año próximo</span><b>${esp==null?"—":pct(esp,0)}</b></div><div><span>Lectura</span><b style="color:${V.c};font-size:17px">${V.t}</b></div></div>
+    <p class="lect">${txt}</p>
+    <p class="mut small">P/E sobre la ganancia esperada a 12 meses: ${nx(pe)}x. Supone que en 5 años cotiza a ${EXPE} veces ganancias (cerca del promedio del mercado) y que el inversor pide ${Math.round(EXR*100)}% anual. Es una referencia para ver qué tan alta está la vara, no un precio objetivo.</p></div>`;
+}
+function momentoCard(f){
+  const tr = (f.trimestral||[]).filter(q=>q.ventas), banco = f.tipo==="banco", a = f.analistas||{};
+  const yoy = tr.map((q,i)=>{ const p = tr[i-4]; return p&&p.ventas>0 ? {t:q.trimestre, v:q.ventas/p.ventas-1, m:q.m_ebit, mp:p.m_ebit} : null; }).filter(Boolean).slice(-8);
+  if (!yoy.length) return `<div class="card"><h3>Momento del negocio</h3><p class="mut">Faltan trimestres para medir la tendencia reciente.</p></div>`;
+  const u = yoy[yoy.length-1], prev = yoy.slice(-4,-1), base = prev.length ? prev.reduce((s_,z)=>s_+z.v,0)/prev.length : null;
+  const ac = base==null ? null : u.v > base + 0.03 ? 1 : u.v < base - 0.03 ? -1 : 0;
+  const dm = !banco && u.m!=null && u.mp!=null ? u.m - u.mp : null;
+  const sp = (a.sorpresas||[]).filter(z=>z.sorpresa!=null), sup = sp.filter(z=>z.sorpresa>0.02).length;
+  const r90 = a.rev_0y_90;
+  let pts = (ac||0) + (dm==null?0:dm>0.01?1:dm<-0.01?-1:0) + (r90==null?0:r90>0.02?1:r90<-0.02?-1:0) + (sp.length>=3?(sup>=sp.length-1?1:sup<=1?-1:0):0);
+  const ver = pts>=2 ? ["Mejora","var(--pos)"] : pts<=-2 ? ["Empeora","var(--neg)"] : ["Estable","var(--accent)"];
+  const W = 320, H = 110, n = yoy.length, mx = Math.max(0.05, ...yoy.map(z=>Math.abs(z.v))), bw = Math.min(W/n*0.62, 34), y0 = H/2;
+  const bars = yoy.map((z,i)=>{ const h = Math.abs(z.v)/mx*(H/2-14), x0 = W*(i+0.5)/n - bw/2; return `<rect x="${x0}" y="${z.v>=0?y0-h:y0}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="${z.v>=0?"var(--pos)":"var(--neg)"}" opacity="${i===n-1?1:0.55}"><title>${esc(z.t)}: ${pct(z.v,0)}</title></rect>${i===n-1||i===0?`<text x="${W*(i+0.5)/n}" y="${z.v>=0?y0-h-4:y0+h+12}" text-anchor="middle" font-size="11" fill="var(--text)">${pct(z.v,0)}</text>`:""}`; }).join("");
+  const lin = [];
+  if (ac!=null) lin.push(`Ventas ${pct(u.v,0)} contra el mismo trimestre del año anterior${base!=null?`; venían de ${pct(base,0)} en promedio`:""}: <b>${ac>0?"aceleran":ac<0?"se frenan":"ritmo parecido"}</b>.`);
+  if (dm!=null) lin.push(`Margen operativo ${pct(u.m,0).replace("+","")} (${pct(u.mp,0).replace("+","")} un año antes): <b>${dm>0.01?"sube":dm<-0.01?"baja":"estable"}</b>.`);
+  if (r90!=null) lin.push(`Estimación de ganancias de este año: ${pct(r90,1)} en los últimos 90 días (<b>${r90>0.02?"los analistas la suben":r90<-0.02?"los analistas la bajan":"sin cambios"}</b>).`);
+  if (sp.length) lin.push(`Superó lo esperado en <b>${sup} de los últimos ${sp.length}</b> balances.`);
+  return `<div class="card"><h3>Momento del negocio <span class="mut">· últimos trimestres</span></h3>
+    <div class="ver" style="color:${ver[1]};border-color:${ver[1]}">${ver[0]}</div>
+    <svg viewBox="0 0 ${W} ${H+16}" style="width:100%;max-width:420px;height:auto;display:block;margin:6px 0" role="img" aria-label="Crecimiento de ventas contra el año anterior por trimestre"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--line)"/>${bars}
+      <text x="2" y="${H+14}" font-size="11" fill="var(--muted)">${esc(yoy[0].t)}</text><text x="${W-2}" y="${H+14}" font-size="11" fill="var(--muted)" text-anchor="end">${esc(u.t)}</text></svg>
+    <p class="mut small" style="margin:0 0 8px">Ventas de cada trimestre contra el mismo trimestre del año anterior.</p>
+    <ul class="mlist">${lin.map(z=>`<li>${z}</li>`).join("")}</ul>${a.proximo_balance?`<p class="mut small">Próximo balance: <b>${fch2(a.proximo_balance)}</b>.</p>`:""}</div>`;
+}
 function analizar(f){
   const an = (f.anual||[]).filter(x=>x.ventas!=null), u = an[an.length-1]||{}, u1 = an[an.length-2]||{}, u3 = an[an.length-4];
   const tr = f.trimestral||[], q = tr[tr.length-1], q4 = tr[tr.length-5];
@@ -2173,7 +2226,7 @@ async function ficha(m, t){
 
   const parte = sub => { let cuerpo = "";
   if (sub==="resumen"){
-    cuerpo = `<section class="fgrid">${negocio}${balance}</section><section class="fgrid">${perfil}${precio}</section>`;
+    cuerpo = `<section class="fgrid">${exigeCard(f, x)}${momentoCard(f)}</section><section class="fgrid">${negocio}${balance}</section><section class="fgrid">${perfil}${precio}</section>`;
   } else if (sub==="numeros"){
     const banco = f.tipo==="banco";
     const roic = r => { const cap=(r.patrimonio||0)+(r.deuda||0)-(r.caja||0); return r.ebit!=null && cap>0 ? r.ebit*0.79/cap : null; };
