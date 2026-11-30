@@ -1455,7 +1455,7 @@ async function lista(m){
     <dt>Lo mueve</dt><dd>Los factores que la mueven más allá del mercado, con relación sólida. ✔: firme. Vacío: se mueve sobre todo por su propio negocio.</dd>
     <dt>vs MA200</dt><dd>Distancia al promedio de las últimas 200 ruedas.</dd>
     <dt>Precio exige</dt><dd>Cuánto tiene que crecer por año la ganancia, durante 5 años, para justificar el precio de hoy (supone que después cotiza a 20 veces ganancias y que se pide 8% anual, descontando lo que paga en dividendos; para empresas muy estables, que el mercado suele pagar más de 20 veces, la vara se ve algo más alta de lo que es). Color según lo que esperan los analistas: verde = vara baja, azul = razonable, naranja = alta, rojo = muy alta, violeta = el precio descuenta que la ganancia caiga (típico de un pico de ciclo), gris = sin estimación o ganancia de partida muy chica.</dd>
-    <dt>Margen vs. normal</dt><dd>Margen operativo de los últimos 12 meses y, al lado, el de un año normal (mediana de sus años anteriores). Rojo = inflado (puede ser un pico de ciclo), naranja = alto, verde = normal, azul = deprimido. Ordenar por esta columna pone primero a las que más ganan por encima de lo normal.</dd>
+    <dt>Margen vs. normal</dt><dd>Margen operativo de los últimos 12 meses y, al lado, el de un año normal (mediana de sus años anteriores). Rojo = inflado (puede ser un pico de ciclo), naranja = alto o recién rentable (antes casi no ganaba), verde = normal, azul = deprimido. No baja la nota: es una alerta para preguntarse si las ganancias de hoy son sostenibles. Ordenar por esta columna pone primero a las que más ganan por encima de lo normal.</dd>
     <dt>P/E esp.</dt><dd>Precio sobre la ganancia que esperan los analistas para los próximos 12 meses, con el precio de hoy.</dd>
     <dt>Premio</dt><dd>Cuánto más caro (+) o barato (−) cotiza el CEDEAR frente al CCL implícito de todo el mercado.</dd></dl></details>
   <div class="bar">
@@ -1646,7 +1646,9 @@ const logoImg = (b, cls="logo") => `<img class="${cls}${(LM||{})[b]?" osc":""}" 
 const prevA = (tr, q) => q ? tr.find(z=>{ const d = (Date.parse(q.trimestre+"-15")-Date.parse(z.trimestre+"-15"))/864e5; return d>=320 && d<=410; }) : null;
 function margenNivel(mh){
   if (!mh || mh.ttm==null || mh.normal==null) return null;
+  if (mh.ttm <= 0) return {t:"Pierde plata", c:"var(--muted)", d:null, x:"hoy pierde plata a nivel operativo: la comparación con un año normal no aplica"};
   const d = mh.ttm - mh.normal, n = Math.max(mh.normal, 0.01);
+  if (mh.ttm > 0 && mh.normal <= 0.04 && d >= 0.08) return {t:"Recién rentable", c:"#e8b860", d, x:"antes casi no ganaba o perdía: puede ser una mejora de fondo del negocio o un buen momento pasajero, hay que ver cuál"};
   if (mh.ttm > 0 && mh.ttm >= 1.5*n && d >= 0.10) return {t:"Inflado", c:"var(--neg)", d, x:"gana mucho más que en un año normal: puede ser un pico de ciclo"};
   if (d >= 0.05 && mh.ttm >= 1.25*n) return {t:"Alto", c:"#e8b860", d, x:"gana bastante más que en un año normal: conviene ver si es sostenible"};
   if (mh.normal > 0 && mh.ttm < 0.5*mh.normal && -d >= 0.08) return {t:"Deprimido", c:"var(--blue)", d, x:"gana mucho menos que en un año normal: si se recupera, hay margen de mejora"};
