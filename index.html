@@ -1948,44 +1948,47 @@ async function seguimientoTab(m){
   const rk = SEG.ranking || {}, A = rk.acumulado || {}, S = rk.serie || [], I = SEG.ideas || [];
   const sem = rk.semanas || 0;
   const QN = {"1":"Mejor 20%","2":"Segundo 20%","3":"Medio","4":"Cuarto 20%","5":"Peor 20%"};
-  const col = {"1":"#3b9fd6","5":"#c4962e","spy":"#8a93ad"};
+  const col = {"1":"#3b9fd6","5":"#c4962e","todas":"#8a93ad"};
   let graf = `<p class="mut">Todavía no hay suficientes fotos semanales.</p>`;
   if (S.length >= 2){
     const W = 640, H = 330, L = 50, R = 150, T = 16, B = 36, pw = W-L-R, ph = H-T-B;
-    const ks = ["1","5","spy"], vals = S.flatMap(p=>ks.map(k=>p[k]).filter(v=>v!=null));
+    const ks = ["1","5","todas"], vals = S.flatMap(p=>ks.map(k=>p[k]).filter(v=>v!=null));
     let lo = Math.min(0,...vals), hi = Math.max(0,...vals); const pad = (hi-lo)*0.12 || 0.01; lo -= pad; hi += pad;
     const x = i => L + pw*i/(S.length-1), y = v => T + ph*(1-(v-lo)/(hi-lo));
     const paso = (hi-lo) > 0.2 ? 0.05 : (hi-lo) > 0.08 ? 0.02 : 0.01;
     let g = "";
     for (let v = Math.ceil(lo/paso)*paso; v <= hi; v += paso){ const yy = y(v); g += `<line x1="${L}" x2="${L+pw}" y1="${yy}" y2="${yy}" stroke="${Math.abs(v)<1e-9?"#5d6a92":"#1f2a4c"}" stroke-width="1"/><text x="${L-8}" y="${yy+4}" fill="#7d89b0" font-size="15" text-anchor="end">${Math.abs(v)<1e-9?0:(v*100).toFixed(0)}%</text>`; }
     S.forEach((p,i)=>{ if (i===0 || i===S.length-1 || S.length<=8) g += `<text x="${x(i)}" y="${T+ph+22}" fill="#7d89b0" font-size="15" text-anchor="middle">${fch2(p.f)}</text>`; });
-    const lab = {"1":"Mejor 20%","5":"Peor 20%","spy":"S&P 500"};
+    const lab = {"1":"Mejor 20%","5":"Peor 20%","todas":"Promedio"};
+    const fin = [];
     ks.forEach(k=>{ const pts = S.map((p,i)=>p[k]==null?null:[x(i),y(p[k])]).filter(Boolean); if (pts.length<2) return;
-      g += `<path d="M${pts.map(q=>q.join(",")).join(" L")}" fill="none" stroke="${col[k]}" stroke-width="2.5" stroke-dasharray="${k==="spy"?"6 5":""}" stroke-linejoin="round"/>`;
-      const u = pts[pts.length-1]; g += `<circle cx="${u[0]}" cy="${u[1]}" r="4.5" fill="${col[k]}"/><text x="${u[0]+10}" y="${u[1]+4}" fill="#e8ecf7" font-size="15" font-weight="600">${lab[k]} ${pct(S[S.length-1][k],1)}</text>`; });
-    graf = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Rendimiento acumulado del mejor y el peor 20% del ranking contra el S&P 500">${g}</svg>
-      <div class="ley" style="display:flex;gap:18px;font-size:13px;color:var(--muted);flex-wrap:wrap;margin-top:6px"><span><i style="display:inline-block;width:18px;height:3px;background:${col["1"]};vertical-align:middle"></i> Mejor 20% del ranking</span><span><i style="display:inline-block;width:18px;height:3px;background:${col["5"]};vertical-align:middle"></i> Peor 20%</span><span><i style="display:inline-block;width:18px;height:0;border-top:3px dashed ${col["spy"]};vertical-align:middle"></i> S&P 500</span></div>`;
+      g += `<path d="M${pts.map(q=>q.join(",")).join(" L")}" fill="none" stroke="${col[k]}" stroke-width="2.5" stroke-dasharray="${k==="todas"?"6 5":""}" stroke-linejoin="round"/>`;
+      const u = pts[pts.length-1]; g += `<circle cx="${u[0]}" cy="${u[1]}" r="4.5" fill="${col[k]}"/>`; fin.push({k, x:u[0], y:u[1]}); });
+    fin.sort((a,b)=>a.y-b.y); for (let i=1;i<fin.length;i++) if (fin[i].y - fin[i-1].y < 19) fin[i].y = fin[i-1].y + 19;
+    fin.forEach(z=>{ g += `<text x="${z.x+10}" y="${z.y+5}" fill="#e8ecf7" font-size="15" font-weight="600">${lab[z.k]} ${pct(S[S.length-1][z.k],1)}</text>`; });
+    graf = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Rendimiento acumulado del mejor y el peor 20% contra el promedio de todas">${g}</svg>
+      <div class="ley" style="display:flex;gap:18px;font-size:13px;color:var(--muted);flex-wrap:wrap;margin-top:6px"><span><i style="display:inline-block;width:18px;height:3px;background:${col["1"]};vertical-align:middle"></i> Mejor 20% del ranking</span><span><i style="display:inline-block;width:18px;height:3px;background:${col["5"]};vertical-align:middle"></i> Peor 20%</span><span><i style="display:inline-block;width:18px;height:0;border-top:3px dashed ${col["todas"]};vertical-align:middle"></i> Promedio de todas</span></div>`;
   }
   const dif = (A["1"]!=null && A["5"]!=null) ? A["1"]-A["5"] : null;
   const fte = SEG.fuente==="lista" ? `<p class="mut small">Mide la <b>nota general de la Lista</b>, con fotos semanales desde el ${fch2(SEG.lista_desde)}.</p>` : `<div class="aviso" style="border-left-color:var(--accent);color:var(--muted)">Por ahora mide el <b>puntaje de factores</b> (revisiones, momentum, calidad y valuación), que tiene fotos desde el ${fch2(SEG.inicio)}. ${SEG.lista_desde?`Desde el ${fch2(SEG.lista_desde)} también se guarda cada semana la nota general de la Lista: en una semana esta pestaña pasa a medir la Lista, que es lo que mirás.`:""}</div>`;
   const aviso = sem < 26 ? `<div class="aviso">Van ${sem} semana${sem===1?"":"s"}. Con menos de 6 meses el resultado es casi todo ruido: una semana mala o buena de un sector mueve todo. Mirarlo en serio recién a partir de 6 a 12 meses.</div>` : "";
-  const qrows = ["1","2","3","4","5"].map(k=>`<tr><td class="l">${QN[k]}</td><td class="${cls(A[k])}">${pct(A[k],1)}</td><td class="${cls(A[k]!=null&&A.spy!=null?A[k]-A.spy:null)}">${A[k]!=null&&A.spy!=null?pct(A[k]-A.spy,1):"—"}</td></tr>`).join("");
+  const qrows = ["1","2","3","4","5"].map(k=>`<tr><td class="l">${QN[k]}</td><td class="${cls(A[k])}">${pct(A[k],1)}</td><td class="${cls(A[k]!=null&&A.todas!=null?A[k]-A.todas:null)}">${A[k]!=null&&A.todas!=null?pct(A[k]-A.todas,1):"—"}</td></tr>`).join("");
   const ow = I.filter(z=>z.tipo==="OW"), uw = I.filter(z=>z.tipo==="UW"), prom = a => a.length ? a.reduce((s,z)=>s+(z.a_favor||0),0)/a.length : null;
   const hits = I.filter(z=>z.a_favor>0).length;
   const irows = [...I].sort((a,b)=>(b.a_favor??-9)-(a.a_favor??-9)).map(z=>`<tr><td class="l"><b>${esc(z.ticker)}</b></td><td class="l" style="color:${z.tipo==="OW"?"var(--pos)":"var(--neg)"}">${z.tipo}${z.cerrada?` <span class="mut small">cerrada ${fch2(z.cerrada)}</span>`:""}</td><td>${fch2(z.desde)}</td><td>${z.dias}</td><td class="${cls(z.ret)}">${pct(z.ret,1)}</td><td class="${cls(z.spy)}">${pct(z.spy,1)}</td><td class="${cls(z.a_favor)}"><b>${pct(z.a_favor,1)}</b></td></tr>`).join("");
-  m.innerHTML = `<section class="tec-top"><h2>Seguimiento</h2><p class="mut">¿Funciona el sistema? Se mide hacia adelante, sin acomodar nada después: cada sábado se guarda una foto del ranking y acá se ve cómo rindieron, desde entonces, las mejor y las peor rankeadas, y tus ideas OW/UW contra el S&P 500.</p></section>
+  m.innerHTML = `<section class="tec-top"><h2>Seguimiento</h2><p class="mut">¿Funciona el sistema? Se mide hacia adelante, sin acomodar nada después: cada sábado se guarda una foto del ranking y acá se ve cómo rindieron, desde entonces, las mejor y las peor rankeadas contra el promedio de todas, y tus ideas OW/UW contra el S&P 500.</p></section>
   ${fte}${aviso}
   <div class="tkp tkps" style="margin-top:12px">
     <div><span>Desde</span><b style="font-size:18px">${SEG.inicio?fch2(SEG.inicio):"—"}</b><small>${sem} semana${sem===1?"":"s"} · precios al ${SEG.precios_al?fch2(SEG.precios_al):"—"}</small></div>
     <div><span>Mejor 20% del ranking</span><b class="${cls(A["1"])}">${pct(A["1"],1)}</b></div>
     <div><span>Peor 20%</span><b class="${cls(A["5"])}">${pct(A["5"],1)}</b></div>
     <div><span>Diferencia</span><b class="${cls(dif)}">${pct(dif,1)}</b><small>el mejor le ganó al peor en ${rk.semanas_mejor_gana||0} de ${sem} semanas</small></div>
-    <div><span>S&P 500</span><b class="${cls(A.spy)}">${pct(A.spy,1)}</b></div>
+    <div><span>Promedio de todas</span><b class="${cls(A.todas)}">${pct(A.todas,1)}</b><small>S&P 500: ${pct(A.spy,1)}</small></div>
   </div>
   <section class="fgrid">
     <div class="card" style="grid-column:1/-1"><h3>Rendimiento acumulado desde la primera foto</h3>${graf}
-      <p class="mut small" style="margin-top:8px">Cada semana se arman cinco grupos según ${SEG.fuente==="lista"?"la nota general":"el puntaje de factores"} de ese momento y se mide cuánto rindió cada grupo (promedio simple, precio en dólares de la acción en EE.UU.) hasta la foto siguiente. Las semanas se van encadenando. Si el sistema sirve, el mejor 20% le tiene que ganar al peor 20% de forma consistente, y en lo posible al S&P 500.</p></div>
-    <div class="card"><h3>Los cinco grupos</h3><table class="tlad"><thead><tr><td class="l mut">Grupo</td><td class="mut">Acumulado</td><td class="mut">vs. S&P 500</td></tr></thead><tbody>${qrows}</tbody></table>
+      <p class="mut small" style="margin-top:8px">Cada semana se arman cinco grupos según ${SEG.fuente==="lista"?"la nota general":"el puntaje de factores"} de ese momento y se mide cuánto rindió cada grupo (promedio simple, precio en dólares de la acción en EE.UU.) hasta la foto siguiente. Las semanas se van encadenando. Si el sistema sirve, el mejor 20% le tiene que ganar al peor 20% de forma consistente, en meses buenos y malos. La referencia es el promedio de todas las empresas del universo (mismo nivel de riesgo), no el S&P 500: como la mayoría de los CEDEARs son más agresivos que el índice, en meses malos todo el universo rinde peor que el S&P y en meses buenos, mejor. El S&P queda como dato para saber si convenía directamente indexarse.</p></div>
+    <div class="card"><h3>Los cinco grupos</h3><table class="tlad"><thead><tr><td class="l mut">Grupo</td><td class="mut">Acumulado</td><td class="mut">vs. promedio</td></tr></thead><tbody>${qrows}</tbody></table>
       <p class="mut small" style="margin-top:8px">Lo ideal es una escalera: cada grupo rinde más que el de abajo.</p></div>
     <div class="card"><h3>Tus ideas OW/UW</h3>
       <div class="tkp tkps" style="grid-template-columns:repeat(3,1fr);margin:4px 0 10px">
