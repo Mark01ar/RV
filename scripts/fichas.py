@@ -345,6 +345,12 @@ def analistas(k, info, precio, px):
         ee = k.earnings_estimate
         if "+1y" in ee.index:
             a["crec_eps_1y"] = num(ee.loc["+1y"].get("growth"))
+        if "0q" in ee.index:
+            a["prox_eps"] = num(ee.loc["0q"].get("avg"))
+            a["prox_eps_antes"] = num(ee.loc["0q"].get("yearAgoEps"))
+        if "0q" in ge.index:
+            a["prox_ventas"] = num(ge.loc["0q"].get("avg"))
+            a["prox_ventas_yoy"] = num(ge.loc["0q"].get("growth"))
     except Exception:
         pass
     sorp = []
@@ -568,7 +574,7 @@ def cedear_hist(b, ratio, s_usd, ccl_canasta):
 
 def sensibilidades(s, fac, reg):
     w = pd.DataFrame({"r": s.resample("W-FRI").last().pct_change()}).join(fac, how="inner").dropna()
-    w = w[w.index >= w.index[-1] - pd.Timedelta(days=365 * 3)]
+    w = w[w.index >= w.index[-1] - pd.Timedelta(days=548)]
     out = {}
     if len(w) < 60:
         return out
@@ -628,13 +634,21 @@ def notas_absolutas(ficha):
         sol = media([lin(lev, [(-0.01, 10), (0.5, 9), (1, 8), (2, 6), (3, 4), (4, 2.5), (6, 1)]),
                      lin(cob, [(1, 1), (2, 3), (5, 6), (10, 8), (20, 10)]) if cob is not None else (9 if dn <= 0 else None),
                      lin(cr, [(0.7, 2), (1, 5), (1.5, 7), (2, 9)])])
-    cagr = None
-    if len(an) >= 4 and an[-4]["ventas"] and an[-4]["ventas"] > 0 and u["ventas"] > 0:
-        cagr = (u["ventas"] / an[-4]["ventas"]) ** (1 / 3) - 1
+    tr = [q for q in ficha.get("trimestral", []) if q.get("ventas")]
+    def yoy(q):
+        p = next((z for z in tr if 320 <= (pd.Timestamp(q["trimestre"]) - pd.Timestamp(z["trimestre"])).days <= 410), None)
+        return q["ventas"] / p["ventas"] - 1 if p and p["ventas"] > 0 else None
+    ys = [yoy(q) for q in tr]
+    ys = [y for y in ys if y is not None]
+    ult = ys[-1] if ys else None
+    acel = ult - float(np.mean(ys[-4:-1])) if len(ys) >= 3 else None
     a = ficha.get("analistas", {})
-    det["crecimiento"] = {"Ventas, 3 años (anual)": cagr, "Ventas esperadas próximo año": a.get("crec_ventas_1y"), "Ganancia esperada próximo año": a.get("crec_eps_1y")}
+    det["crecimiento"] = {"Ventas esperadas próximo año": a.get("crec_ventas_1y"), "Ganancia esperada próximo año": a.get("crec_eps_1y"),
+                          "Ventas del último trimestre vs. año anterior": ult, "Aceleración de ventas": acel}
     pts = [(-0.10, 1), (0, 3), (0.05, 5), (0.10, 7), (0.20, 9), (0.30, 10)]
-    cre = media([lin(cagr, pts), lin(a.get("crec_ventas_1y"), pts), lin(a.get("crec_eps_1y"), [(-0.10, 1), (0, 3), (0.08, 5), (0.15, 7), (0.25, 9), (0.40, 10)])])
+    eps_ = a.get("crec_eps_1y")
+    cre = media([lin(a.get("crec_ventas_1y"), pts), lin(eps_ if eps_ is None or eps_ <= 1 else 1, [(-0.10, 1), (0, 3), (0.08, 5), (0.15, 7), (0.25, 9), (0.40, 10)]),
+                 lin(ult, pts), lin(acel, [(-0.15, 1.5), (-0.05, 3.5), (0, 5.5), (0.05, 7.5), (0.15, 10)])])
     return {"calidad": cal, "solidez": sol, "crecimiento": cre, "detalle": det}
 
 
@@ -947,6 +961,14 @@ def salida(lista, fichas, ccl):
                 ps.append(float((col < v_ * mc["factor"]).mean()))
         if ps:
             valn[t] = float(np.mean(ps))
+    dy = pd.to_numeric(V.get("div_yield"), errors="coerce").fillna(0).clip(0, 0.06) if "div_yield" in V else 0
+    pef = V["pe_fwd"].where(V["pe_fwd"] > 0)
+    exg = (pef * (1.08 - dy) ** 5 / 20) ** 0.25 - 1
+    esp = pd.to_numeric(L.get("crec_eps_1y"), errors="coerce") if "crec_eps_1y" in L else pd.Series(np.nan, index=L.index)
+    pico = pd.Series({t_: bool((ciclo.get(t_) or {}).get("estado") == "pico") for t_ in L.index})
+    gap = (exg - esp).where((esp <= 0.6) & ~pico.reindex(L.index).fillna(False).astype(bool) & (V["tipo"] != "cripto"))
+    vara_r = (-gap).rank(pct=True)
+    valn = pd.Series(np.where(vara_r.notna() & valn.notna(), 0.5 * valn + 0.5 * vara_r, valn), index=valn.index)
     an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce")), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
                       rk(pd.to_numeric(L["sorpresa_media"], errors="coerce"))], axis=1).mean(axis=1)
     sal = []
@@ -959,7 +981,7 @@ def salida(lista, fichas, ccl):
               "tendencia": None if pd.isna(tend.get(t)) else round(1 + 9 * float(tend[t]), 1),
               "analistas": None if not d.get("ficha") or pd.isna(an_n.get(t)) else round(1 + 9 * float(an_n[t]), 1)}
         nt["negocio"] = media([nt["calidad"], nt["solidez"]])
-        pes = {"tendencia": 30, "analistas": 25, "calidad": 20, "valuacion": 10, "solidez": 10, "crecimiento": 5}
+        pes = {"tendencia": 30, "analistas": 20, "crecimiento": 15, "calidad": 15, "valuacion": 10, "solidez": 10}
         disp = {k_: nt[k_] for k_ in pes if nt.get(k_) is not None}
         nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if len(disp) >= 3 else None
         d["notas"] = nt
@@ -972,6 +994,7 @@ def salida(lista, fichas, ccl):
             f["notas"] = nt
             f["notas_detalle"] = f["notas_abs"].get("detalle", {})
             f["notas_detalle"]["valuacion"] = {"P/E": d["val"]["pe"], "EV/EBITDA": d["val"]["ev_ebitda"], "Flujo libre / precio": d["val"]["fcf_yield"],
+                                              "Precio exige (por año)": num(exg.get(t)), "Analistas esperan, próximo año": num(esp.get(t)),
                                               "Comparado contra": f"su sector ({int(tam.get(t))} empresas)" if tam.get(t, 0) >= 5 else "todas las 125"}
             f["ciclo_val"] = ciclo.get(t)
             if (ciclo.get(t) or {}).get("ciclico") and ciclo[t]["estado"]:
