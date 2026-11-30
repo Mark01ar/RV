@@ -838,7 +838,7 @@ function hoyTab(m){
   const sec1 = `<section><div class="sh" style="--sc:var(--pos)"><div><div class="kick"><em>04</em>Tus recomendaciones</div><h2>Recomendaciones</h2><p>Cuánto le ganan o pierden al S&amp;P 500 desde la fecha en que las elegiste</p></div></div>
     <div class="ideas">${ideas.map(card).join("")}</div>
     <div class="resu"><span>Promedio OW: <b class="${cls(ow)}">${pct(ow)}</b> contra el S&amp;P</span><span>Promedio UW: <b class="${cls(uw)}">${pct(uw)}</b> a favor</span><span>Las recién cargadas cuentan desde el cierre de su fecha.</span></div>
-    <details class="help" style="margin-top:10px"><summary>Cómo se cargan o se cambian</summary><p class="mut small">Están en el archivo <b>data/ideas.csv</b> del repositorio: una línea por idea con el ticker de EE.UU., OW o UW, la fecha desde la que cuenta (año-mes-día) y un comentario opcional. Para editarlo desde GitHub: abrí el archivo, tocá el lápiz ("Edit this file"), cambiá la línea y apretá "Commit changes". También me podés decir "poné X en OW" y lo cargo yo. Se ve en la próxima actualización.</p></details></section>`;
+    <details class="help" style="margin-top:10px"><summary>Cómo se cargan o se cambian</summary><p class="mut small">Están en el archivo <b>data/ideas.csv</b> del repositorio: una línea por idea con el ticker de EE.UU., OW o UW, la fecha desde la que cuenta (año-mes-día), la fecha de cierre (vacía mientras siga vigente) y un comentario opcional. Para cerrar una idea no la borres: poné la fecha de cierre, así se sigue midiendo en Seguimiento hasta ese día. Para editarlo desde GitHub: abrí el archivo, tocá el lápiz ("Edit this file"), cambiá la línea y apretá "Commit changes". También me podés decir "poné X en OW" y lo cargo yo. Se ve en la próxima actualización.</p></details></section>`;
   const dias = h.balances?.dias||[], pr = h.balances?.proximos||[], cal = h.calendario||[];
   const dcol = d => { const bs = pr.filter(b=>b.fecha===d), cs = cal.filter(c=>c.fecha===d), dest = bs.find(b=>b.grande||b.idea), x = new Date(d+"T12:00:00");
     return `<div class="dia${dest?" dest":""}"><h4><span>${HYD[x.getDay()]} ${x.getDate()}</span><span>${dest?esc(dest.nombre||dest.byma):""}</span></h4>
@@ -1443,7 +1443,7 @@ async function lista(m){
   const q = (EST.lq||"").toLowerCase();
   const rows = L.filter(x=>(!q || (x.byma+" "+x.ticker+" "+x.nombre).toLowerCase().includes(q)) && (!EST.lb || BQDE(x.byma)?.id===EST.lb)
     && (!EST.lm || (EST.lm==="ninguno" ? !mot(x.byma).length : mot(x.byma).some(z=>z.f===EST.lm))) && (!EST.liq || x.liquidez===EST.liq) && (EST.lp==null || EST.lp==="" || perfil(x)===+EST.lp));
-  const V = {general:x=>x.notas?.general, perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>peVivo(x), exige:x=>exige(peVivo(x), x.val?.div_yield), mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null};
+  const V = {general:x=>x.notas?.general, perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>peVivo(x), exige:x=>exige(peVivo(x), x.val?.div_yield), margen:x=>margenNivel(x.margen_hist)?.d ?? null, mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null};
   const val = x => (V[EST.sort]||(y=>y[EST.sort]))(x);
   rows.sort((a,b)=>{ const va=val(a), vb=val(b); if (va==null) return 1; if (vb==null) return -1; return (typeof va==="string" ? va.localeCompare(vb) : va-vb)*EST.dir; });
   const th = (k,t,c="") => `<th class="${c}" data-s="${k}">${t}${EST.sort===k?(EST.dir>0?" ▲":" ▼"):""}</th>`;
@@ -1455,6 +1455,7 @@ async function lista(m){
     <dt>Lo mueve</dt><dd>Los factores que la mueven más allá del mercado, con relación sólida. ✔: firme. Vacío: se mueve sobre todo por su propio negocio.</dd>
     <dt>vs MA200</dt><dd>Distancia al promedio de las últimas 200 ruedas.</dd>
     <dt>Precio exige</dt><dd>Cuánto tiene que crecer por año la ganancia, durante 5 años, para justificar el precio de hoy (supone que después cotiza a 20 veces ganancias y que se pide 8% anual, descontando lo que paga en dividendos; para empresas muy estables, que el mercado suele pagar más de 20 veces, la vara se ve algo más alta de lo que es). Color según lo que esperan los analistas: verde = vara baja, azul = razonable, naranja = alta, rojo = muy alta, violeta = el precio descuenta que la ganancia caiga (típico de un pico de ciclo), gris = sin estimación o ganancia de partida muy chica.</dd>
+    <dt>Margen vs. normal</dt><dd>Margen operativo de los últimos 12 meses y, al lado, el de un año normal (mediana de sus años anteriores). Rojo = inflado (puede ser un pico de ciclo), naranja = alto, verde = normal, azul = deprimido. Ordenar por esta columna pone primero a las que más ganan por encima de lo normal.</dd>
     <dt>P/E esp.</dt><dd>Precio sobre la ganancia que esperan los analistas para los próximos 12 meses, con el precio de hoy.</dd>
     <dt>Premio</dt><dd>Cuánto más caro (+) o barato (−) cotiza el CEDEAR frente al CCL implícito de todo el mercado.</dd></dl></details>
   <div class="bar">
@@ -1466,10 +1467,11 @@ async function lista(m){
     <button class="btn" id="ecmp" style="margin:0" ${CMP.length<2?"disabled":""}>Comparar${CMP.length?` (${CMP.length})`:""}</button>${CMP.length?`<button class="btn" id="elim" style="margin:0">Limpiar</button>`:""}
     <span class="count">${rows.length} de ${L.length}</span>
   </div>
-  <div class="wrap lwrap"><table class="ltab"><thead><tr><th></th>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("bloque","Bloque","l")}${th("general","Nota")}${th("perfil","Perfil","l")}${SUBN.map(([k,t])=>th(k,t,"c-a sub")).join("")}${th("mueve","Lo mueve","l")}${th("exige","Precio exige")}${th("vs_ma200","vs MA200")}${th("pefwd","P/E esp.")}${th("premio","Premio")}${th("liquidez","Liquidez","l c-liq")}${th("proximo_balance","Balance","c-bal")}</tr></thead>
+  <div class="wrap lwrap"><table class="ltab"><thead><tr><th></th>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("bloque","Bloque","l")}${th("general","Nota")}${th("perfil","Perfil","l")}${SUBN.map(([k,t])=>th(k,t,"c-a sub")).join("")}${th("mueve","Lo mueve","l")}${th("margen","Margen vs. normal")}${th("exige","Precio exige")}${th("vs_ma200","vs MA200")}${th("pefwd","P/E esp.")}${th("premio","Premio")}${th("liquidez","Liquidez","l c-liq")}${th("proximo_balance","Balance","c-bal")}</tr></thead>
   <tbody>${rows.map(x=>{ const ms = mot(x.byma); return `<tr data-e="${esc(x.ticker)}" style="cursor:pointer"><td><input type="checkbox" class="cmpk" data-c="${esc(x.ticker)}" ${CMP.includes(x.ticker)?"checked":""}></td>
     <td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td><td class="nm l ln">${esc(x.nombre)}</td><td class="l mut">${esc(BQDE(x.byma)?.nombre||"—")}</td><td>${chip(x.notas?.general)}</td><td class="l">${perfTag(x)}</td>${SUBN.map(([k])=>`<td class="c-a sub">${mini(x.notas?.[k])}</td>`).join("")}
     <td class="l lm">${ms.length?ms.map(z=>`${esc(FX.F[z.f]?.nombre||z.f)}${okm(FX.empresas[x.byma].f[z.f]?.v)}`).join(" · "):'<span class="mut">—</span>'}</td>
+    <td>${(()=>{ const N = margenNivel(x.margen_hist); return N ? `<span style="color:${N.c}" title="${esc(N.t)}: ${esc(N.x)}">${pct(x.margen_hist.ttm,0).replace("+","")} <span class="mut">· ${pct(x.margen_hist.normal,0).replace("+","")}</span></span>` : '<span class="mut">—</span>'; })()}</td>
     <td>${(()=>{ const g = exige(peVivo(x), x.val?.div_yield), V = vara(g, x.crec_eps_1y); return g==null ? '<span class="mut">—</span>' : `<span title="${V?esc(V.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${V?.c||"inherit"}">${pct(g,0)}</span>`; })()}</td><td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td><td>${(()=>{ const p = peVivo(x); return p ? nx(p)+"x" : "—"; })()}</td>
     <td class="${x.premio>0.03?"neg":x.premio<-0.03?"pos":""}">${pct(x.premio)}</td><td class="l c-liq"><span class="tag ${(x.liquidez||"").split(" ")[0]}">${esc(x.liquidez)}</span></td><td class="c-bal">${fch2(x.proximo_balance)}</td></tr>`; }).join("")}</tbody></table></div>`;
   const re = ()=>lista(m);
@@ -1642,6 +1644,14 @@ const FVIEJA = {nicho:"narrativa", vigilar:"narrativa", analisis:"narrativa", va
 const logoImg = (b, cls="logo") => `<img class="${cls}${(LM||{})[b]?" osc":""}" src="data/logos/${encodeURIComponent(b)}.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} sinlogo',textContent:'${esc(b).slice(0,2)}'}))">`;
 
 const prevA = (tr, q) => q ? tr.find(z=>{ const d = (Date.parse(q.trimestre+"-15")-Date.parse(z.trimestre+"-15"))/864e5; return d>=320 && d<=410; }) : null;
+function margenNivel(mh){
+  if (!mh || mh.ttm==null || mh.normal==null) return null;
+  const d = mh.ttm - mh.normal, n = Math.max(mh.normal, 0.01);
+  if (mh.ttm > 0 && mh.ttm >= 1.5*n && d >= 0.10) return {t:"Inflado", c:"var(--neg)", d, x:"gana mucho más que en un año normal: puede ser un pico de ciclo"};
+  if (d >= 0.05 && mh.ttm >= 1.25*n) return {t:"Alto", c:"#e8b860", d, x:"gana bastante más que en un año normal: conviene ver si es sostenible"};
+  if (mh.normal > 0 && mh.ttm < 0.5*mh.normal && -d >= 0.08) return {t:"Deprimido", c:"var(--blue)", d, x:"gana mucho menos que en un año normal: si se recupera, hay margen de mejora"};
+  return {t:"Normal", c:"var(--pos)", d, x:"gana parecido a un año normal"};
+}
 const EXR = 0.08, EXPE = 20;
 const peVivo = (x, f) => { const v = (f||x||{}).val?.pe_fwd ?? x?.val?.pe_fwd; if (!(v>0)) return null; const pv = x?.px_val || f?.precio, pa = x?.precio || f?.precio; return pv && pa ? v*pa/pv : v; };
 const exige = (pe, dy) => pe>0 ? Math.pow(pe*Math.pow(1+EXR-Math.min(Math.max(dy||0,0),0.06),5)/EXPE, 1/4) - 1 : null;
@@ -1705,6 +1715,8 @@ function momentoCard(f){
   if (dm!=null) lin.push(`Margen operativo ${pct(u.m,0).replace("+","")} (${pct(u.mp,0).replace("+","")} un año antes): <b>${dm>0.01?"sube":dm<-0.01?"baja":"estable"}</b>.`);
   if (r90!=null) lin.push(`Estimación de ganancias de este año: ${pct(r90,1)} en los últimos 90 días (<b>${r90>0.02?"los analistas la suben":r90<-0.02?"los analistas la bajan":"sin cambios"}</b>).`);
   if (sp.length) lin.push(`Superó lo esperado en <b>${sup} de los últimos ${sp.length}</b> balances.`);
+  const MN = margenNivel(f.margen_hist);
+  if (MN) lin.push(`Margen operativo de los últimos 12 meses ${pct(f.margen_hist.ttm,0).replace("+","")} contra ${pct(f.margen_hist.normal,0).replace("+","")} en un año normal (mediana de sus años anteriores): <b style="color:${MN.c}">${MN.t}</b>, ${MN.x}.`);
   return `<div class="card"><h3>Momento del negocio <span class="mut">· últimos trimestres</span></h3>
     <div class="ver" style="color:${ver[1]};border-color:${ver[1]}">${ver[0]}</div>
     <svg viewBox="0 0 ${W} ${H+16}" style="width:100%;max-width:420px;height:auto;display:block;margin:6px 0" role="img" aria-label="Crecimiento de ventas contra el año anterior por trimestre"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--line)"/>${bars}
@@ -1957,7 +1969,7 @@ async function seguimientoTab(m){
   const qrows = ["1","2","3","4","5"].map(k=>`<tr><td class="l">${QN[k]}</td><td class="${cls(A[k])}">${pct(A[k],1)}</td><td class="${cls(A[k]!=null&&A.spy!=null?A[k]-A.spy:null)}">${A[k]!=null&&A.spy!=null?pct(A[k]-A.spy,1):"—"}</td></tr>`).join("");
   const ow = I.filter(z=>z.tipo==="OW"), uw = I.filter(z=>z.tipo==="UW"), prom = a => a.length ? a.reduce((s,z)=>s+(z.a_favor||0),0)/a.length : null;
   const hits = I.filter(z=>z.a_favor>0).length;
-  const irows = [...I].sort((a,b)=>(b.a_favor??-9)-(a.a_favor??-9)).map(z=>`<tr><td class="l"><b>${esc(z.ticker)}</b></td><td class="l" style="color:${z.tipo==="OW"?"var(--pos)":"var(--neg)"}">${z.tipo}</td><td>${fch2(z.desde)}</td><td>${z.dias}</td><td class="${cls(z.ret)}">${pct(z.ret,1)}</td><td class="${cls(z.spy)}">${pct(z.spy,1)}</td><td class="${cls(z.a_favor)}"><b>${pct(z.a_favor,1)}</b></td></tr>`).join("");
+  const irows = [...I].sort((a,b)=>(b.a_favor??-9)-(a.a_favor??-9)).map(z=>`<tr><td class="l"><b>${esc(z.ticker)}</b></td><td class="l" style="color:${z.tipo==="OW"?"var(--pos)":"var(--neg)"}">${z.tipo}${z.cerrada?` <span class="mut small">cerrada ${fch2(z.cerrada)}</span>`:""}</td><td>${fch2(z.desde)}</td><td>${z.dias}</td><td class="${cls(z.ret)}">${pct(z.ret,1)}</td><td class="${cls(z.spy)}">${pct(z.spy,1)}</td><td class="${cls(z.a_favor)}"><b>${pct(z.a_favor,1)}</b></td></tr>`).join("");
   m.innerHTML = `<section class="tec-top"><h2>Seguimiento</h2><p class="mut">¿Funciona el sistema? Se mide hacia adelante, sin acomodar nada después: cada sábado se guarda una foto del ranking y acá se ve cómo rindieron, desde entonces, las mejor y las peor rankeadas, y tus ideas OW/UW contra el S&P 500.</p></section>
   ${fte}${aviso}
   <div class="tkp tkps" style="margin-top:12px">
@@ -1978,7 +1990,7 @@ async function seguimientoTab(m){
         <div><span>OW promedio</span><b class="${cls(prom(ow))}" style="font-size:18px">${pct(prom(ow),1)}</b><small>vs. S&P 500</small></div>
         <div><span>UW promedio</span><b class="${cls(prom(uw))}" style="font-size:18px">${pct(prom(uw),1)}</b><small>a favor si bajó más</small></div></div>
       <div class="wrap" style="max-height:340px;overflow:auto"><table class="tlad"><thead><tr><td class="l mut">Ticker</td><td class="l mut">Idea</td><td class="mut">Desde</td><td class="mut">Días</td><td class="mut">Rindió</td><td class="mut">S&P 500</td><td class="mut">A favor</td></tr></thead><tbody>${irows}</tbody></table></div>
-      <p class="mut small" style="margin-top:8px">"A favor" es cuánto le ganó al S&P 500 si es OW, o cuánto rindió menos si es UW, desde la fecha de carga en ideas.csv. Las ideas que se sacaron del archivo no se miden: si querés un historial completo, conviene marcarlas como cerradas en vez de borrarlas.</p></div>
+      <p class="mut small" style="margin-top:8px">"A favor" es cuánto le ganó al S&P 500 si es OW, o cuánto rindió menos si es UW, desde la fecha de carga en ideas.csv. Las cerradas se miden hasta su fecha de cierre (columna "hasta" de ideas.csv); las que se borran del archivo dejan de medirse.</p></div>
   </section>`;
 }
 const TECAYUDA = `<details class="help" style="margin-top:10px"><summary>Cómo cargar o cambiar un análisis</summary><p class="mut small">Se cargan en el archivo <b>data/tecnico.csv</b> del repositorio, aparte de las recomendaciones de <b>ideas.csv</b>. Una línea por empresa, con estas columnas separadas por coma: <b>ticker,tipo,desde,plazo,objetivo,objetivo2,stop,nota</b>. Por ejemplo: <b>NVDA,OW,2026-11-18,3 meses,175,190,140,Rebote en soporte de 145</b>.</p><ul class="mut small">
@@ -2131,7 +2143,7 @@ async function cargarNarr(){
   if (NARR) return;
   try{ const r = await fetch("data/narrativas.json?v="+Date.now()); NARR = r.ok ? await r.json() : {empresas:{}}; }catch(e){ NARR = {empresas:{}}; }
   try{ const r = await fetch("data/ideas.csv?v="+Date.now()); const tx = r.ok ? await r.text() : "";
-    IDEAS = {}; tx.trim().split(/\r?\n/).slice(1).forEach(l=>{ const [tk,tp,ds] = l.split(","); if (tk) IDEAS[tk.trim()] = {tipo:(tp||"").trim(), desde:(ds||"").trim()}; }); }catch(e){ IDEAS = {}; }
+    IDEAS = {}; tx.trim().split(/\r?\n/).slice(1).forEach(l=>{ const [tk,tp,ds,hs] = l.split(","); if (tk && !(hs||"").trim()) IDEAS[tk.trim()] = {tipo:(tp||"").trim(), desde:(ds||"").trim()}; }); }catch(e){ IDEAS = {}; }
 }
 function panelNarrativa(f){
   const N = NARR?.empresas?.[f.byma] || NARR?.empresas?.[f.ticker];

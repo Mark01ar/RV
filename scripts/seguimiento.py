@@ -129,12 +129,21 @@ def ideas(hoy, fhoy):
         bs = sp[sp.index <= desde + pd.Timedelta(days=6)]
         if not len(b) or not len(bs):
             continue
-        p1 = hoy.get(t) or s.iloc[-1]
-        s1 = hoy.get("SPY") or sp.iloc[-1]
+        hasta = str(x.get("hasta") or "").strip()
+        if hasta and hasta != "nan":
+            fin = pd.Timestamp(hasta)
+            e1, es = s[s.index <= fin + pd.Timedelta(days=6)], sp[sp.index <= fin + pd.Timedelta(days=6)]
+            if not len(e1) or not len(es):
+                continue
+            p1, s1 = e1.iloc[-1], es.iloc[-1]
+        else:
+            fin = None
+            p1 = hoy.get(t) or s.iloc[-1]
+            s1 = hoy.get("SPY") or sp.iloc[-1]
         ret, rs = p1 / b.iloc[-1] - 1, s1 / bs.iloc[-1] - 1
         fav = (ret - rs) if tipo == "OW" else (rs - ret)
         out.append({"ticker": t, "tipo": tipo, "desde": desde.strftime("%Y-%m-%d"), "ret": r(ret), "spy": r(rs), "a_favor": r(fav),
-                    "dias": int((fhoy - desde).days)})
+                    "dias": int(((fin or fhoy) - desde).days), "cerrada": fin.strftime("%Y-%m-%d") if fin is not None else None})
     return out
 
 

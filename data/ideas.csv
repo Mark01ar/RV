@@ -1,18 +1,18 @@
-ticker,tipo,desde,comentario
-ANET,OW,2026-11-02,
-GOOGL,OW,2026-10-29,
-ADBE,OW,2026-09-11,
-MSFT,OW,2026-09-15,
-MA,OW,2026-10-01,
-PLTR,OW,2026-11-17,
-TSM,OW,2026-11-13,
-DAL,OW,2026-11-13,
-PYPL,OW,2026-11-13,
-FSLR,OW,2026-11-13,Clave: pedidos y pronóstico 2027 en el balance del 23/2
-MSTR,UW,2026-11-13,
-INTC,UW,2026-11-13,
-CRWV,UW,2026-11-13,
-NIO,UW,2026-11-13,
-IREN,UW,2026-11-13,
-VST,UW,2026-11-13,
-MU,UW,2026-11-13,Va contra su nota: ciclo de la memoria
+ticker,tipo,desde,hasta,comentario
+ANET,OW,2026-11-02,,
+GOOGL,OW,2026-10-29,,
+ADBE,OW,2026-09-11,,
+MSFT,OW,2026-09-15,,
+MA,OW,2026-10-01,,
+PLTR,OW,2026-11-17,,
+TSM,OW,2026-11-13,,
+DAL,OW,2026-11-13,,
+PYPL,OW,2026-11-13,,
+FSLR,OW,2026-11-13,,Clave: pedidos y pronóstico 2027 en el balance del 23/2
+MSTR,UW,2026-11-13,,
+INTC,UW,2026-11-13,,
+CRWV,UW,2026-11-13,,
+NIO,UW,2026-11-13,,
+IREN,UW,2026-11-13,,
+VST,UW,2026-11-13,,
+MU,UW,2026-11-13,,Va contra su nota: ciclo de la memoria

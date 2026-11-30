@@ -131,6 +131,8 @@ def universo():
         for e in b["empresas"]:
             de[e] = b
     ideas = pd.read_csv(D / "ideas.csv", dtype=str).fillna("")
+    if "hasta" in ideas:
+        ideas = ideas[ideas["hasta"].str.strip() == ""]
     por_tk = {}
     for x in emp:
         b = de.get(x["byma"])

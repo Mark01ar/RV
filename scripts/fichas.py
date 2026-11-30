@@ -933,6 +933,18 @@ def salida(lista, fichas, ccl):
         mc = (margen_ciclo(f_) if f_ else None) or {"m_ttm": None, "m_normal": None, "estado": None, "factor": 1.0, "pares": True}
         mc["bloque"] = bmap.get(L.at[t, "byma"])
         ciclo[t] = mc
+    mhist = {}
+    for t in L.index:
+        f_ = fichas.get(t)
+        if f_ is None and (OUT / f"{t}.json").exists():
+            try:
+                f_ = json.loads((OUT / f"{t}.json").read_text())
+            except Exception:
+                f_ = None
+        if f_ and L.at[t, "tipo"] not in ("banco", "cripto"):
+            mh = margen_ciclo(f_)
+            if mh:
+                mhist[t] = {"ttm": mh["m_ttm"], "normal": mh["m_normal"]}
     for t, mc in ciclo.items():
         if mc.get("pares") and mc["bloque"] == "memorias":
             fs = [m_["factor"] for m_ in ciclo.values() if m_["bloque"] == mc["bloque"] and m_["estado"] == "pico" and not m_.get("pares")]
@@ -986,6 +998,7 @@ def salida(lista, fichas, ccl):
         nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if len(disp) >= 3 else None
         d["notas"] = nt
         d["ciclo_val"] = ciclo.get(t)
+        d["margen_hist"] = mhist.get(t)
         d.pop("notas_abs", None)
         d = {k_: (None if isinstance(v, float) and not math.isfinite(v) else v) for k_, v in d.items()}
         sal.append(d)
@@ -997,6 +1010,7 @@ def salida(lista, fichas, ccl):
                                               "Precio exige (por año)": num(exg.get(t)), "Analistas esperan, próximo año": num(esp.get(t)),
                                               "Comparado contra": f"su sector ({int(tam.get(t))} empresas)" if tam.get(t, 0) >= 5 else "todas las 125"}
             f["ciclo_val"] = ciclo.get(t)
+            f["margen_hist"] = mhist.get(t)
             if (ciclo.get(t) or {}).get("ciclico") and ciclo[t]["estado"]:
                 f["notas_detalle"]["valuacion"]["Ajuste por ciclo"] = "ganancias en el pico del ciclo: se mide con margen normal" if ciclo[t]["estado"] == "pico" else "ganancias en el piso del ciclo: se mide con margen normal"
             f["notas_detalle"]["tendencia"] = {"Momentum 12-1": d["mom12_1"], "Distancia a la MA200": d["vs_ma200"], "Contra el SPY, 6 meses": d["rel6m"]}
@@ -1012,6 +1026,7 @@ def salida(lista, fichas, ccl):
                 f = json.loads((OUT / f"{t}.json").read_text())
                 f["notas"] = nt
                 f["ciclo_val"] = ciclo.get(t)
+                f["margen_hist"] = mhist.get(t)
                 (OUT / f"{t}.json").write_text(json.dumps(f, ensure_ascii=False, default=lambda o: None, separators=(",", ":")).replace("NaN", "null"))
             except Exception as e:
                 print(f"{t}: no se pudo actualizar la nota de la ficha ({e})")
