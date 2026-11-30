@@ -143,6 +143,7 @@ def sec_trim(g):
 
 
 def unir_trim(sec, yh):
+    yh = [x for x in yh if x.get("ventas")]
     if len(sec) <= len(yh):
         return yh
     ys = [pd.Timestamp(x["trimestre"]) for x in yh]
@@ -425,7 +426,7 @@ def ultimo_balance(a, tr):
     if not s:
         return None
     q = tr[-1] if tr else {}
-    q4 = tr[-5] if len(tr) >= 5 else None
+    q4 = next((x for x in tr if q.get("trimestre") and 320 <= (pd.Timestamp(q["trimestre"]) - pd.Timestamp(x["trimestre"])).days <= 410), None)
     yoy = q["ventas"] / q4["ventas"] - 1 if q4 and q4.get("ventas") and q.get("ventas") else None
     sp = s.get("sorpresa")
     veredicto = None if sp is None else "Superó lo esperado" if sp > 0.02 else "No alcanzó lo esperado" if sp < -0.02 else "En línea con lo esperado"

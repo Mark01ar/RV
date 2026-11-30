@@ -1641,6 +1641,7 @@ const FGRUPO = {resumen:["resumen"], narrativa:["narrativa","nicho","vigilar"], 
 const FVIEJA = {nicho:"narrativa", vigilar:"narrativa", analisis:"narrativa", valuacion:"numeros", analistas:"mercado", cedear:"mercado", posicion:"mercado"};
 const logoImg = (b, cls="logo") => `<img class="${cls}${(LM||{})[b]?" osc":""}" src="data/logos/${encodeURIComponent(b)}.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} sinlogo',textContent:'${esc(b).slice(0,2)}'}))">`;
 
+const prevA = (tr, q) => q ? tr.find(z=>{ const d = (Date.parse(q.trimestre+"-15")-Date.parse(z.trimestre+"-15"))/864e5; return d>=320 && d<=410; }) : null;
 const EXR = 0.08, EXPE = 20;
 const peVivo = (x, f) => { const v = (f||x||{}).val?.pe_fwd ?? x?.val?.pe_fwd; if (!(v>0)) return null; const pv = x?.px_val || f?.precio, pa = x?.precio || f?.precio; return pv && pa ? v*pa/pv : v; };
 const exige = pe => pe>0 ? Math.pow(pe*Math.pow(1+EXR,5)/EXPE, 1/4) - 1 : null;
@@ -1668,7 +1669,8 @@ function exigeCard(f, x){
 }
 function momentoCard(f){
   const tr = (f.trimestral||[]).filter(q=>q.ventas), banco = f.tipo==="banco", a = f.analistas||{};
-  const yoy = tr.map((q,i)=>{ const p = tr[i-4]; return p&&p.ventas>0 ? {t:q.trimestre, v:q.ventas/p.ventas-1, m:q.m_ebit, mp:p.m_ebit} : null; }).filter(Boolean).slice(-8);
+  const dq = q => Date.parse(q.trimestre+"-15")/864e5;
+  const yoy = tr.map(q=>{ const p = tr.find(z=>{ const d = dq(q)-dq(z); return d>=320 && d<=410; }); return p&&p.ventas>0 ? {t:q.trimestre, v:q.ventas/p.ventas-1, m:q.m_ebit, mp:p.m_ebit} : null; }).filter(Boolean).slice(-8);
   if (!yoy.length) return `<div class="card"><h3>Momento del negocio</h3><p class="mut">Faltan trimestres para medir la tendencia reciente.</p></div>`;
   const u = yoy[yoy.length-1], prev = yoy.slice(-4,-1), base = prev.length ? prev.reduce((s_,z)=>s_+z.v,0)/prev.length : null;
   const ac = base==null ? null : u.v > base + 0.03 ? 1 : u.v < base - 0.03 ? -1 : 0;
@@ -1693,14 +1695,14 @@ function momentoCard(f){
 }
 function analizar(f){
   const an = (f.anual||[]).filter(x=>x.ventas!=null), u = an[an.length-1]||{}, u1 = an[an.length-2]||{}, u3 = an[an.length-4];
-  const tr = f.trimestral||[], q = tr[tr.length-1], q4 = tr[tr.length-5];
+  const tr = (f.trimestral||[]).filter(z=>z.ventas), q = tr[tr.length-1], q4 = prevA(tr, q);
   const a = f.analistas||{}, v = f.val||{}, pr = f.pares||{}, nt = f.notas||{}, pb = f.precio_bloque||{}, p = f.posicion||{};
   const banco = f.tipo==="banco";
   const P = (x,d=0) => pct(x,d), M = (x,d=0) => pct(Math.abs(x),d).replace("+",""), X = x => nx(x)+"x";
   const motivos = [], fort = [], ries = [];
   let pts = 0;
   const sumar = (c, txt) => { pts += c; motivos.push({c, txt}); };
-  const yoyQ = (i) => { const a_=tr[i], b_=tr[i-4]; return a_&&b_&&a_.ventas&&b_.ventas ? a_.ventas/b_.ventas-1 : null; };
+  const yoyQ = (i) => { const a_=tr[i], b_=prevA(tr, a_); return a_&&b_&&a_.ventas&&b_.ventas ? a_.ventas/b_.ventas-1 : null; };
   const yl = yoyQ(tr.length-1);
   const yp = [tr.length-2,tr.length-3,tr.length-4].map(yoyQ).filter(z=>z!=null);
   const cagr = u3&&u3.ventas>0&&u.ventas>0 ? (u.ventas/u3.ventas)**(1/3)-1 : null;
@@ -2249,7 +2251,7 @@ async function ficha(m, t){
       <p class="mut small">Fuente: ${an[an.length-1].fuente==="SEC"?"balances presentados a la SEC":"Yahoo Finance"}${f.moneda_reporte&&f.moneda_reporte!=="USD"?`; reporta en ${esc(f.moneda_reporte)}, convertido a dólares al tipo de cambio promedio de cada año`:""}.${banco?"":" ROIC: EBIT después de impuestos (21%) sobre patrimonio más deuda neta. La compensación en acciones es un costo real que no pasa por caja: en tecnología puede ser grande, por eso mostramos el flujo libre descontándola."}</p>` : `<p class="mut">Sin balances disponibles.</p>`;
     const tr = f.trimestral||[];
     const tablaT = tr.length ? `<h4>Últimos trimestres</h4><div class="wrap" style="max-height:none"><table><thead><tr><th class="l">Trimestre</th>${tr.map(q=>`<th>${q.trimestre}</th>`).join("")}</tr></thead><tbody>
-      <tr><td class="l">Ventas</td>${tr.map(q=>`<td>${big(q.ventas)}</td>`).join("")}</tr><tr><td class="l">Ventas vs. año anterior</td>${tr.map((q,i)=>{const p=tr[i-4]; return `<td>${p&&p.ventas&&q.ventas?`<span class="${cls(q.ventas/p.ventas-1)}">${pct(q.ventas/p.ventas-1,0)}</span>`:"—"}</td>`;}).join("")}</tr>
+      <tr><td class="l">Ventas</td>${tr.map(q=>`<td>${big(q.ventas)}</td>`).join("")}</tr><tr><td class="l">Ventas vs. año anterior</td>${tr.map((q,i)=>{const p=prevA(tr,q); return `<td>${p&&p.ventas&&q.ventas?`<span class="${cls(q.ventas/p.ventas-1)}">${pct(q.ventas/p.ventas-1,0)}</span>`:"—"}</td>`;}).join("")}</tr>
       ${banco?"":`<tr><td class="l">EBIT</td>${tr.map(q=>`<td>${big(q.ebit)}</td>`).join("")}</tr><tr><td class="l">Margen EBIT</td>${tr.map(q=>`<td>${pct(q.m_ebit,0)}</td>`).join("")}</tr>`}
       <tr><td class="l">Ganancia neta</td>${tr.map(q=>`<td>${big(q.neto)}</td>`).join("")}</tr></tbody></table></div>` : "";
     cuerpo = `<section class="card"><h3>Números <span class="mut">· anuales, en dólares</span></h3>${banco?"":barras(an)}${tablaA}${tablaT}</section>`;
