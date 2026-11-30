@@ -1008,7 +1008,7 @@ def salida(lista, fichas, ccl):
             f["notas_detalle"] = f["notas_abs"].get("detalle", {})
             f["notas_detalle"]["valuacion"] = {"P/E": d["val"]["pe"], "EV/EBITDA": d["val"]["ev_ebitda"], "Flujo libre / precio": d["val"]["fcf_yield"],
                                               "Precio exige (por año)": num(exg.get(t)), "Analistas esperan, próximo año": num(esp.get(t)),
-                                              "Comparado contra": f"su sector ({int(tam.get(t))} empresas)" if tam.get(t, 0) >= 5 else "todas las 125"}
+                                              "Comparado contra": f"su sector ({int(tam.get(t))} empresas)" if tam.get(t, 0) >= 5 else f"todas las {len(L)}"}
             f["ciclo_val"] = ciclo.get(t)
             f["margen_hist"] = mhist.get(t)
             if (ciclo.get(t) or {}).get("ciclico") and ciclo[t]["estado"]:

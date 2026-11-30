@@ -910,10 +910,10 @@ const FCACHE = {};
 const NOTAS = [["calidad","Calidad"],["solidez","Solidez"],["crecimiento","Crecimiento"],["valuacion","Valuación"],["tendencia","Tendencia"],["analistas","Analistas"]];
 const NOTA_TXT = {calidad:"Rentabilidad, márgenes y flujo de caja. Escala absoluta: un 8 es un 8 en cualquier sector.",
   solidez:"Deuda, cobertura de intereses y liquidez. Escala absoluta.",
-  crecimiento:"Ventas de los últimos 3 años y lo que esperan los analistas para el próximo año. Escala absoluta.",
+  crecimiento:"Ventas y ganancia que esperan los analistas para el próximo año, ventas del último trimestre contra un año antes y si ese crecimiento se acelera. Escala absoluta.",
   valuacion:"Qué tan barata está contra su sector (10 = de las más baratas). Relativa.",
-  tendencia:"Momentum, distancia a la MA200 y rendimiento contra el SPY, contra las 125. Relativa.",
-  analistas:"Revisiones de estimaciones y sorpresas en los últimos balances, contra las 125. Relativa."};
+  tendencia:"Momentum, distancia a la MA200 y rendimiento contra el SPY, contra las demás empresas. Relativa.",
+  analistas:"Revisiones de estimaciones y sorpresas en los últimos balances, contra las demás empresas. Relativa."};
 const big = x => x==null ? "—" : Math.abs(x)>=1e12 ? (x/1e12).toFixed(2).replace(".",",")+" T" : Math.abs(x)>=1e9 ? (x/1e9).toFixed(1).replace(".",",")+" B" : Math.abs(x)>=1e6 ? (x/1e6).toFixed(0)+" M" : x.toFixed(0);
 const nx = (x,d=1) => x==null ? "—" : x.toFixed(d).replace(".",",");
 const ncol = v => v==null ? "var(--line)" : v>=9 ? "#1f35c9" : v>=8 ? "#3d7cf5" : v>=6 ? "#00b82b" : v>=4 ? "#d9a800" : "#e51c1c";
@@ -953,6 +953,8 @@ function metr(f){
   const cx = cxv(u), cx3 = cxv(a3), cxc = u.capex!=null && u.fco>0 ? Math.abs(u.capex)/u.fco : null;
   const fcfy = u.fcf!=null && mcap ? u.fcf/mcap : null;
   const ap = an[an.length-2];
+  const trq = (f.trimestral||[]).filter(z=>z.ventas), ql = trq[trq.length-1], qa = prevA(trq, ql);
+  const vq = ql && qa && qa.ventas>0 ? ql.ventas/qa.ventas-1 : null;
   const vg1 = ap && ap.ventas>0 && u.ventas ? u.ventas/ap.ventas-1 : null;
   const dn = u.deuda!=null ? (u.deuda-(u.caja||0)) : null;
   const dne = dn!=null && u.ebitda>0 ? dn/u.ebitda : null;
@@ -960,7 +962,7 @@ function metr(f){
   const sn_ = f.sensibilidades || {}, fxe_ = FX?.empresas?.[f.byma]?.f || {};
   const roe = u.neto!=null && u.patrimonio>0 ? u.neto/u.patrimonio : null, roa = u.neto!=null && u.activo>0 ? u.neto/u.activo : null, eqa = u.patrimonio!=null && u.activo>0 ? u.patrimonio/u.activo : null;
   const ex_ = {roe, roa, eqa, pvl: f.val?.pvl, btc: fxe_.bitcoin?.r ? fxe_.bitcoin.r.ef/100 : null, btce: etqEmp(f.byma,"bitcoin"), oil: fxe_.petroleo?.r ? fxe_.petroleo.r.ef/100 : null, oile: etqEmp(f.byma,"petroleo"), beta: sn_.beta, fcfm, sbcv, pfcf: f.val?.pfcf, cx, cx3, cxc, fcfy, vg1, dn, dne, fcf: u.fcf, deuda: u.deuda, caja: u.caja, dev: f.val?.rend_accionista!=null && f.val?.div_yield!=null && f.val.rend_accionista>=0 ? Math.max(f.val.rend_accionista, f.val.div_yield) : (f.val?.rend_accionista ?? f.val?.div_yield)};
-  return {...ex_, mu, pctl, mmin: ms.length?Math.min(...ms):null, mmax: ms.length?Math.max(...ms):null, nanos: me.length, nprom, nn: nets.length, peC, peMed, peAn, pe, desc, picos, v3, mb: u.m_bruto, mid: u.m_id, pefwd: f.val?.pe_fwd, peg: f.val?.peg, div: f.val?.div_yield, r12m: f.precio_bloque?.r12m};
+  return {...ex_, mu, pctl, mmin: ms.length?Math.min(...ms):null, mmax: ms.length?Math.max(...ms):null, nanos: me.length, nprom, nn: nets.length, peC, peMed, peAn, pe, desc, picos, v3, vq, mb: u.m_bruto, mid: u.m_id, pefwd: f.val?.pe_fwd, peg: f.val?.peg, div: f.val?.div_yield, r12m: f.precio_bloque?.r12m};
 }
 function notaBloque(x, f, bl){
   const L = bl.lente; if (!L) return general(x.notas);
@@ -981,10 +983,10 @@ function lecturaCiclo(f, k){
 }
 function lecturaFarma(f, k){
   const s = [];
-  if (k.v3!=null) s.push(`Ventas: <b>${pct(k.v3,0)}</b> por año en los últimos 3 años.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y <b>${pct(k.vq,0)}</b> en el último trimestre (contra un año antes)`:""}.`);
   if (k.mb!=null) s.push(`Margen bruto <b>${pc0(k.mb)}</b>${k.mb>0.7?": típico de un negocio protegido por patentes.":k.mb<0.6?": bajo para una farma; indica un negocio con más productos sin patente o de dispositivos.":"."}`);
   if (k.mid!=null) s.push(`Invierte <b>${pc0(k.mid)}</b> de sus ventas en investigación.`);
-  if (k.pefwd!=null) s.push(`P/E esperado <b>${nx(k.pefwd)}x</b>${k.peg!=null?`, PEG ${nx(k.peg,2)}`:""}.${k.v3!=null&&k.v3<0.03&&k.pefwd<14?" Crecimiento bajo con P/E bajo: el mercado está descontando que pierde ventas por vencimientos.":k.v3!=null&&k.v3>0.15&&k.pefwd>25?" Crecimiento alto con P/E alto: el precio ya descuenta que el crecimiento sigue.":""}`);
+  if (k.pefwd!=null) s.push(`P/E esperado <b>${nx(k.pefwd)}x</b>${k.peg!=null?`, PEG ${nx(k.peg,2)}`:""}.${k.vg1!=null&&k.vg1<0.03&&k.pefwd<14?" Crecimiento bajo con P/E bajo: el mercado está descontando que pierde ventas por vencimientos.":k.vg1!=null&&k.vg1>0.15&&k.pefwd>25?" Crecimiento alto con P/E alto: el precio ya descuenta que el crecimiento sigue.":""}`);
   if (k.pe && k.pefwd && k.pe/k.pefwd>1.8) s.push(`El P/E de los últimos 12 meses (${nx(k.pe)}x) es mucho más alto que el esperado (${nx(k.pefwd)}x): la ganancia contable reciente probablemente está golpeada por cargos únicos (compras de empresas o juicios). Conviene mirar más el esperado.`);
   if (k.desc!=null) s.push(k.desc<0 ? `Cotiza <b>${pc0(-k.desc)}</b> por debajo de su P/E mediano de los últimos ${k.peAn} años (${nx(k.peMed)}x).` : `Cotiza <b>${pc0(k.desc)}</b> por encima de su P/E mediano de los últimos ${k.peAn} años (${nx(k.peMed)}x).`);
   if (k.mu!=null && k.pctl!=null) s.push(`Margen EBIT ${pc0(k.mu)}, ${rangoTxt(k)}.`);
@@ -993,7 +995,7 @@ function lecturaFarma(f, k){
 const TIPO = L => L ? (L.tipo || (L.ciclico?"ciclo":"farma")) : null;
 function lecturaCrec(f, k){
   const s = [];
-  if (k.v3!=null) s.push(`Ventas: <b>${pct(k.v3,0)}</b> por año en los últimos 3 años.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y <b>${pct(k.vq,0)}</b> en el último trimestre (contra un año antes)`:""}.`);
   if (k.mb!=null) s.push(`Margen bruto <b>${pc0(k.mb)}</b>${k.mb>0.65?": alto, señal de poder de precio.":k.mb<0.45?": bajo para un diseñador de chips; compite más por precio o fabrica.":"."}`);
   if (k.mu!=null) s.push(`Margen EBIT <b>${pc0(k.mu)}</b>${k.pctl!=null?`, ${rangoTxt(k)}`:""}.`);
   if (k.mid!=null) s.push(`Invierte <b>${pc0(k.mid)}</b> de sus ventas en investigación.`);
@@ -1004,14 +1006,14 @@ function lecturaCrec(f, k){
 }
 function lecturaEquipos(f, k){
   const s = [];
-  if (k.v3!=null) s.push(`Ventas: <b>${pct(k.v3,0)}</b> por año en los últimos 3 años.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y <b>${pct(k.vq,0)}</b> en el último trimestre (contra un año antes)`:""}.`);
   if (k.mb!=null) s.push(`Margen bruto <b>${pc0(k.mb)}</b>.`);
   if (k.pefwd!=null) s.push(`P/E esperado <b>${nx(k.pefwd)}x</b>${k.pe?` contra ${nx(k.pe)}x de los últimos 12 meses`:""}.`);
   return s.concat(lecturaCiclo(f, k));
 }
 function lecturaPlat(f, k){
   const s = [];
-  if (k.v3!=null) s.push(`Ventas: <b>${pct(k.v3,0)}</b> por año en los últimos 3 años. Margen operativo <b>${pc0(k.mu)}</b>${k.pctl!=null?`, ${rangoTxt(k)}`:""}.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y <b>${pct(k.vq,0)}</b> en el último trimestre`:""}. Margen operativo <b>${pc0(k.mu)}</b>${k.pctl!=null?`, ${rangoTxt(k)}`:""}.`);
   if (k.cx!=null) s.push(`Invierte <b>${pc0(k.cx)}</b> de sus ventas${k.cx3!=null?` (hace 3 años: ${pc0(k.cx3)})`:""}${k.cxc!=null?`, el <b>${pc0(k.cxc)}</b> de su flujo operativo`:""}.${k.cx3!=null&&k.cx>k.cx3*1.6?" La inversión se aceleró fuerte: es la apuesta a la IA.":""}`);
   if (k.fcfy!=null) s.push(`Flujo libre: US$ ${big(k.fcf)}, un <b>${pc0(k.fcfy,1)}</b> de lo que vale la empresa por año.`);
   if (k.dev!=null) s.push(`Devuelve al accionista (dividendos más recompras) un <b>${pc0(k.dev,1)}</b> por año.`);
@@ -1030,7 +1032,7 @@ function lecturaInfra(f, k){
 }
 function lecturaSoft(f, k){
   const s = [];
-  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.v3!=null?`, contra ${pct(k.v3,0)} por año en los últimos 3`:""}.${k.v3!=null&&k.vg1<k.v3-0.04?" Se está desacelerando.":k.v3!=null&&k.vg1>k.v3+0.04?" Se está acelerando.":""}`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y ${pct(k.vq,0)} en el último trimestre`:""}.${k.vq!=null&&k.vq<k.vg1-0.04?" Se está desacelerando.":k.vq!=null&&k.vq>k.vg1+0.04?" Se está acelerando.":""}`);
   if (k.mb!=null) s.push(`Margen bruto <b>${pc0(k.mb)}</b>; margen operativo <b>${pc0(k.mu)}</b>.`);
   if (k.fcfm!=null) s.push(`Flujo libre: <b>${pc0(k.fcfm)}</b> de las ventas.`);
   if (k.sbcv!=null) s.push(`Compensación en acciones: <b>${pc0(k.sbcv)}</b> de las ventas.${k.sbcv>0.15?" Es alta: el flujo libre exagera lo que realmente gana el accionista, porque ese costo se paga diluyendo.":""}`);
@@ -1040,7 +1042,7 @@ function lecturaSoft(f, k){
 }
 function lecturaHard(f, k){
   const s = [];
-  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.v3!=null?`, ${pct(k.v3,0)} por año en los últimos 3`:""}.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y ${pct(k.vq,0)} en el último trimestre`:""}.`);
   if (k.mb!=null) s.push(`Margen bruto <b>${pc0(k.mb)}</b>; margen operativo <b>${pc0(k.mu)}</b>${k.pctl!=null?`, ${rangoTxt(k)}`:""}.`);
   if (k.pe!=null||k.pefwd!=null) s.push(`P/E <b>${k.pe?nx(k.pe)+"x":"—"}</b>; esperado <b>${k.pefwd?nx(k.pefwd)+"x":"—"}</b>.`);
   if (k.fcfy!=null) s.push(`Flujo libre: <b>${pc0(k.fcfy,1)}</b> de lo que vale la empresa por año.`);
@@ -1050,7 +1052,7 @@ function lecturaHard(f, k){
 const pex = (k,txt) => k.desc==null ? null : (k.desc<0 ? `Cotiza <b>${pc0(-k.desc)}</b> por debajo de su P/E mediano de los últimos ${k.peAn} años (${nx(k.peMed)}x).` : `Cotiza <b>${pc0(k.desc)}</b> por encima de su P/E mediano de los últimos ${k.peAn} años (${nx(k.peMed)}x).`);
 function lecturaGen(f, k){
   const s = [];
-  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.v3!=null?`, ${pct(k.v3,0)} por año en los últimos 3`:""}.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y ${pct(k.vq,0)} en el último trimestre`:""}.`);
   if (k.mu!=null) s.push(`Margen operativo <b>${pc0(k.mu)}</b>${k.pctl!=null?`, ${rangoTxt(k)}`:""}.`);
   if (k.pe!=null||k.pefwd!=null) s.push(`P/E <b>${k.pe?nx(k.pe)+"x":"—"}</b>; esperado <b>${k.pefwd>0?nx(k.pefwd)+"x":"—"}</b>.${k.pe&&k.pefwd>0&&k.pe/k.pefwd>1.8?" La ganancia de los últimos 12 meses está muy por debajo de la esperada: puede haber cargos únicos o una recuperación esperada.":""}`);
   const p_ = pex(k); if (p_) s.push(p_);
@@ -1091,7 +1093,7 @@ function lecturaCommodity(f, k, L){
 }
 function lecturaSalud(f, k){
   const s = [];
-  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.v3!=null?`, ${pct(k.v3,0)} por año en los últimos 3`:""}.`);
+  if (k.vg1!=null) s.push(`Ventas: <b>${pct(k.vg1,0)}</b> el último año${k.vq!=null?` y ${pct(k.vq,0)} en el último trimestre`:""}.`);
   if (k.mu!=null) s.push(`Margen operativo <b>${pc0(k.mu)}</b>${k.mu<0?": todavía pierde plata.":"."}`);
   if (k.fcf!=null) s.push(`Flujo libre <b>US$ ${big(k.fcf)}</b>; caja US$ ${big(k.caja||0)} y deuda US$ ${big(k.deuda||0)}.${k.fcf<0&&k.caja?` Al ritmo actual, la caja alcanza para unos ${nx(k.caja/-k.fcf,1)} años.`:""}`);
   if (k.pefwd>0) s.push(`P/E esperado <b>${nx(k.pefwd)}x</b>.`);
@@ -1100,22 +1102,22 @@ function lecturaSalud(f, k){
 }
 function columnasBloque(bl){
   const L = bl.lente, T = TIPO(L), r12 = ["12M",k=>`<span class="${cls(k.r12m)}">${pct(k.r12m,0)}</span>`];
-  const pe_ = ["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"], pef_ = ["P/E esperado",k=>k.pefwd==null||k.pefwd<0?"—":nx(k.pefwd)+"x"], vt_ = ["Ventas último año (3 años)",k=>`${pct(k.vg1,0)} <span class="mut">(${pct(k.v3,0)})</span>`];
+  const pe_ = ["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"], pef_ = ["P/E esperado",k=>k.pefwd==null||k.pefwd<0?"—":nx(k.pefwd)+"x"], vt_ = ["Ventas último año (último trim.)",k=>`${pct(k.vg1,0)} <span class="mut">(${pct(k.vq,0)})</span>`];
   if (T==="general") return [vt_,["Margen EBIT",k=>pc0(k.mu)],["Margen en su historia",k=>rangoTxt(k)],pe_,pef_,["Flujo libre / precio",k=>pc0(k.fcfy,1)],["Devolución",k=>pc0(k.dev,1)],r12];
   if (T==="banco") return [["ROE",k=>pc0(k.roe,1)],["ROA",k=>pc0(k.roa,2)],["Patrimonio / activos",k=>pc0(k.eqa,1)],["P / valor libro",k=>k.pvl==null?"—":nx(k.pvl,2)+"x"],pe_,pef_,["Dividendo",k=>pc0(k.div,1)],["Devolución",k=>pc0(k.dev,1)],r12];
   if (T==="cripto") return [["Mov. con bitcoin (mes típico)",k=>k.btc==null?"—":`<span class="${cls(k.btc)}">${pct(k.btc,1)}</span>`],["Beta S&P",k=>k.beta==null?"—":nx(k.beta,2)],["Ventas último año",k=>pct(k.vg1,0)],["Margen EBIT",k=>pc0(k.mu)],["Deuda",k=>k.deuda==null?"—":"US$ "+big(k.deuda)],["Caja",k=>k.caja==null?"—":"US$ "+big(k.caja)],r12];
   if (T==="utility") return [vt_,["Margen EBIT",k=>pc0(k.mu)],["Inversión / ventas",k=>pc0(k.cx)],["Deuda neta / EBITDA",k=>k.dne==null?"—":k.dne<0?"caja neta":nx(k.dne,1)+"x"],pe_,pef_,["Dividendo",k=>pc0(k.div,1)],r12];
   if (T==="commodity") return [...(L.factor==="petroleo"?[["Mov. con el petróleo (mes típico)",k=>k.oil==null?"—":`<span class="${cls(k.oil)}">${pct(k.oil,1)}</span>`]]:[]),["Margen EBIT",k=>pc0(k.mu)],["Margen en su historia",k=>rangoTxt(k)],pe_,["P/E del ciclo",k=>k.peC==null?"—":k.peC<0?"pérdida":nx(k.peC)+"x"],pef_,["Flujo libre / precio",k=>pc0(k.fcfy,1)],["Dividendo",k=>pc0(k.div,1)],r12];
   if (T==="salud") return [vt_,["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Flujo libre",k=>k.fcf==null?"—":"US$ "+big(k.fcf)],["Caja",k=>k.caja==null?"—":"US$ "+big(k.caja)],pef_,r12];
-  if (T==="software") return [["Ventas último año (3 años)",k=>`${pct(k.vg1,0)} <span class="mut">(${pct(k.v3,0)})</span>`],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Flujo libre / ventas",k=>pc0(k.fcfm)],["Comp. en acciones",k=>pc0(k.sbcv)],["Precio / flujo libre",k=>k.pfcf==null?"—":nx(k.pfcf)+"x"],["P/E esperado",k=>k.pefwd==null||k.pefwd<0?"—":nx(k.pefwd)+"x"],r12];
-  if (T==="hardware") return [["Ventas último año",k=>pct(k.vg1,0)],["Ventas 3 años",k=>pct(k.v3,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null||k.pefwd<0?"—":nx(k.pefwd)+"x"],["Flujo libre / precio",k=>pc0(k.fcfy,1)],["Devolución",k=>pc0(k.dev,1)],r12];
-  if (T==="plataforma") return [["Ventas 3 años",k=>pct(k.v3,0)],["Margen EBIT",k=>pc0(k.mu)],["Inversión / ventas (hace 3 años)",k=>k.cx==null?"—":`${pc0(k.cx)} <span class="mut">(${pc0(k.cx3)})</span>`],["Inversión / flujo operativo",k=>pc0(k.cxc)],["Flujo libre / precio",k=>pc0(k.fcfy,1)],["Devolución",k=>pc0(k.dev,1)],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],r12];
+  if (T==="software") return [["Ventas último año (último trim.)",k=>`${pct(k.vg1,0)} <span class="mut">(${pct(k.vq,0)})</span>`],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Flujo libre / ventas",k=>pc0(k.fcfm)],["Comp. en acciones",k=>pc0(k.sbcv)],["Precio / flujo libre",k=>k.pfcf==null?"—":nx(k.pfcf)+"x"],["P/E esperado",k=>k.pefwd==null||k.pefwd<0?"—":nx(k.pefwd)+"x"],r12];
+  if (T==="hardware") return [["Ventas último año",k=>pct(k.vg1,0)],["Ventas último trim.",k=>pct(k.vq,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null||k.pefwd<0?"—":nx(k.pefwd)+"x"],["Flujo libre / precio",k=>pc0(k.fcfy,1)],["Devolución",k=>pc0(k.dev,1)],r12];
+  if (T==="plataforma") return [["Ventas último trim.",k=>pct(k.vq,0)],["Margen EBIT",k=>pc0(k.mu)],["Inversión / ventas (hace 3 años)",k=>k.cx==null?"—":`${pc0(k.cx)} <span class="mut">(${pc0(k.cx3)})</span>`],["Inversión / flujo operativo",k=>pc0(k.cxc)],["Flujo libre / precio",k=>pc0(k.fcfy,1)],["Devolución",k=>pc0(k.dev,1)],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],r12];
   if (T==="infra") return [["Ventas último año",k=>pct(k.vg1,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Inversión / ventas",k=>k.cx==null?"—":nx(k.cx,1)+"x"],["Flujo libre",k=>k.fcf==null?"—":"US$ "+big(k.fcf)],["Deuda",k=>k.deuda==null?"—":"US$ "+big(k.deuda)],["Caja",k=>k.caja==null?"—":"US$ "+big(k.caja)],r12];
-  if (T==="crecimiento") return [["Ventas 3 años",k=>pct(k.v3,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Investigación / ventas",k=>pc0(k.mid)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["PEG",k=>k.peg==null?"—":nx(k.peg,2)],r12];
-  if (T==="equipos") return [["Ventas 3 años",k=>pct(k.v3,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Margen en su historia",k=>rangoTxt(k)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["P/E vs su mediana",k=>pct(k.desc,0)],r12];
+  if (T==="crecimiento") return [["Ventas último trim.",k=>pct(k.vq,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Investigación / ventas",k=>pc0(k.mid)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["PEG",k=>k.peg==null?"—":nx(k.peg,2)],r12];
+  if (T==="equipos") return [["Ventas último trim.",k=>pct(k.vq,0)],["Margen bruto",k=>pc0(k.mb)],["Margen EBIT",k=>pc0(k.mu)],["Margen en su historia",k=>rangoTxt(k)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["P/E vs su mediana",k=>pct(k.desc,0)],r12];
   if (T==="ciclo") return [["Margen EBIT",k=>pc0(k.mu)],["Margen en su historia",k=>rangoTxt(k)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E del ciclo",k=>k.peC==null?"—":k.peC<0?"pérdida":nx(k.peC)+"x"],["Ganancia puede caer",k=>k.desc==null?"—":k.desc<0?pc0(-k.desc):"—"],["12M",k=>`<span class="${cls(k.r12m)}">${pct(k.r12m,0)}</span>`]];
-  if (L) return [["Ventas 3 años",k=>pct(k.v3,0)],["Margen bruto",k=>pc0(k.mb)],["Investigación / ventas",k=>pc0(k.mid)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["PEG",k=>k.peg==null?"—":nx(k.peg,2)],["P/E vs su mediana",k=>pct(k.desc,0)],["Dividendo",k=>pc0(k.div,1)],["12M",k=>`<span class="${cls(k.r12m)}">${pct(k.r12m,0)}</span>`]];
-  return [["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["Ventas 3 años",k=>pct(k.v3,0)],["Margen EBIT",k=>pc0(k.mu)],["12M",k=>`<span class="${cls(k.r12m)}">${pct(k.r12m,0)}</span>`]];
+  if (L) return [["Ventas último trim.",k=>pct(k.vq,0)],["Margen bruto",k=>pc0(k.mb)],["Investigación / ventas",k=>pc0(k.mid)],["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["PEG",k=>k.peg==null?"—":nx(k.peg,2)],["P/E vs su mediana",k=>pct(k.desc,0)],["Dividendo",k=>pc0(k.div,1)],["12M",k=>`<span class="${cls(k.r12m)}">${pct(k.r12m,0)}</span>`]];
+  return [["P/E",k=>k.pe==null?"—":nx(k.pe)+"x"],["P/E esperado",k=>k.pefwd==null?"—":nx(k.pefwd)+"x"],["Ventas último trim.",k=>pct(k.vq,0)],["Margen EBIT",k=>pc0(k.mu)],["12M",k=>`<span class="${cls(k.r12m)}">${pct(k.r12m,0)}</span>`]];
 }
 async function cargarFichas(ts){
   await Promise.all(ts.filter(t=>!FCACHE[t]).map(async t=>{ try{ const r = await fetch(`data/fichas/${encodeURIComponent(t)}.json?v=${Date.now()}`); FCACHE[t] = r.ok ? await r.json() : {sin:true}; }catch(e){ FCACHE[t] = {sin:true}; } }));
@@ -1456,7 +1458,6 @@ async function lista(m){
     <dt>vs MA200</dt><dd>Distancia al promedio de las últimas 200 ruedas.</dd>
     <dt>Precio exige</dt><dd>Cuánto tiene que crecer por año la ganancia, durante 5 años, para justificar el precio de hoy (supone que después cotiza a 20 veces ganancias y que se pide 8% anual, descontando lo que paga en dividendos; para empresas muy estables, que el mercado suele pagar más de 20 veces, la vara se ve algo más alta de lo que es). Color según lo que esperan los analistas: verde = vara baja, azul = razonable, naranja = alta, rojo = muy alta, violeta = el precio descuenta que la ganancia caiga (típico de un pico de ciclo), gris = sin estimación o ganancia de partida muy chica.</dd>
     <dt>Margen vs. normal</dt><dd>Margen operativo de los últimos 12 meses y, al lado, el de un año normal (mediana de sus años anteriores). Rojo = inflado (puede ser un pico de ciclo), naranja = alto o recién rentable (antes casi no ganaba), verde = normal, azul = deprimido. No baja la nota: es una alerta para preguntarse si las ganancias de hoy son sostenibles. Ordenar por esta columna pone primero a las que más ganan por encima de lo normal.</dd>
-    <dt>P/E esp.</dt><dd>Precio sobre la ganancia que esperan los analistas para los próximos 12 meses, con el precio de hoy.</dd>
     <dt>Premio</dt><dd>Cuánto más caro (+) o barato (−) cotiza el CEDEAR frente al CCL implícito de todo el mercado.</dd></dl></details>
   <div class="bar">
     <input id="lq" placeholder="Buscar ticker o empresa" value="${esc(EST.lq||"")}">
@@ -1467,12 +1468,12 @@ async function lista(m){
     <button class="btn" id="ecmp" style="margin:0" ${CMP.length<2?"disabled":""}>Comparar${CMP.length?` (${CMP.length})`:""}</button>${CMP.length?`<button class="btn" id="elim" style="margin:0">Limpiar</button>`:""}
     <span class="count">${rows.length} de ${L.length}</span>
   </div>
-  <div class="wrap lwrap"><table class="ltab"><thead><tr><th></th>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("bloque","Bloque","l")}${th("general","Nota")}${th("perfil","Perfil","l")}${SUBN.map(([k,t])=>th(k,t,"c-a sub")).join("")}${th("mueve","Lo mueve","l")}${th("margen","Margen vs. normal")}${th("exige","Precio exige")}${th("vs_ma200","vs MA200")}${th("pefwd","P/E esp.")}${th("premio","Premio")}${th("liquidez","Liquidez","l c-liq")}${th("proximo_balance","Balance","c-bal")}</tr></thead>
+  <div class="wrap lwrap"><table class="ltab"><thead><tr><th></th>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("bloque","Bloque","l")}${th("general","Nota")}${th("perfil","Perfil","l")}${SUBN.map(([k,t])=>th(k,t,"c-a sub")).join("")}${th("mueve","Lo mueve","l")}${th("margen","Margen vs. normal")}${th("exige","Precio exige")}${th("vs_ma200","vs MA200")}${th("premio","Premio")}${th("liquidez","Liquidez","l c-liq")}${th("proximo_balance","Balance","c-bal")}</tr></thead>
   <tbody>${rows.map(x=>{ const ms = mot(x.byma); return `<tr data-e="${esc(x.ticker)}" style="cursor:pointer"><td><input type="checkbox" class="cmpk" data-c="${esc(x.ticker)}" ${CMP.includes(x.ticker)?"checked":""}></td>
     <td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td><td class="nm l ln">${esc(x.nombre)}</td><td class="l mut">${esc(BQDE(x.byma)?.nombre||"—")}</td><td>${chip(x.notas?.general)}</td><td class="l">${perfTag(x)}</td>${SUBN.map(([k])=>`<td class="c-a sub">${mini(x.notas?.[k])}</td>`).join("")}
     <td class="l lm">${ms.length?ms.map(z=>`${esc(FX.F[z.f]?.nombre||z.f)}${okm(FX.empresas[x.byma].f[z.f]?.v)}`).join(" · "):'<span class="mut">—</span>'}</td>
     <td>${(()=>{ const N = margenNivel(x.margen_hist); return N ? `<span style="color:${N.c}" title="${esc(N.t)}: ${esc(N.x)}">${pct(x.margen_hist.ttm,0).replace("+","")} <span class="mut">· ${pct(x.margen_hist.normal,0).replace("+","")}</span></span>` : '<span class="mut">—</span>'; })()}</td>
-    <td>${(()=>{ const g = exige(peVivo(x), x.val?.div_yield), V = vara(g, x.crec_eps_1y); return g==null ? '<span class="mut">—</span>' : `<span title="${V?esc(V.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${V?.c||"inherit"}">${pct(g,0)}</span>`; })()}</td><td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td><td>${(()=>{ const p = peVivo(x); return p ? nx(p)+"x" : "—"; })()}</td>
+    <td>${(()=>{ const g = exige(peVivo(x), x.val?.div_yield), V = vara(g, x.crec_eps_1y); return g==null ? '<span class="mut">—</span>' : `<span title="${V?esc(V.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${V?.c||"inherit"}">${pct(g,0)}</span>`; })()}</td><td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td>
     <td class="${x.premio>0.03?"neg":x.premio<-0.03?"pos":""}">${pct(x.premio)}</td><td class="l c-liq"><span class="tag ${(x.liquidez||"").split(" ")[0]}">${esc(x.liquidez)}</span></td><td class="c-bal">${fch2(x.proximo_balance)}</td></tr>`; }).join("")}</tbody></table></div>`;
   const re = ()=>lista(m);
   m.querySelector("#lq").oninput = e=>{EST.lq=e.target.value; re(); const i=m.querySelector("#lq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
@@ -1512,7 +1513,7 @@ function portada(m){
   const q = (EST.q||"").trim().toLowerCase();
   const hits = q ? E.empresas.filter(x=>(x.byma+" "+x.ticker+" "+x.nombre).toLowerCase().includes(q)).slice(0,12) : [];
   m.innerHTML = `<details class="help"><summary>Cómo funciona</summary>
-    <p>Las 125 empresas con CEDEAR más operadas en BYMA, agrupadas en bloques que se analizan con la misma vara. Cada bloque tiene su lectura (cómo gana plata el nicho, qué mirar, qué riesgos tiene) y un ranking interno con las métricas que importan en ese nicho. Comparar una memoria con una farma no tiene sentido; dentro del bloque, sí.</p>
+    <p>Las ${E.empresas.length} empresas con CEDEAR más operadas en BYMA, agrupadas en bloques que se analizan con la misma vara. Cada bloque tiene su lectura (cómo gana plata el nicho, qué mirar, qué riesgos tiene) y un ranking interno con las métricas que importan en ese nicho. Comparar una memoria con una farma no tiene sentido; dentro del bloque, sí.</p>
     <p>Las lecturas se van armando de a poco. Los bloques sin lectura muestran por ahora un ranking con la nota general.</p></details>
   <div class="bar"><input id="eq" placeholder="Buscar ticker o empresa" value="${esc(EST.q)}"><span class="count">${BL.length} bloques · ${BL.filter(b=>b.lente).length} con lectura · rendimientos: mediana de las empresas del bloque</span></div>
   ${hits.length?`<div class="card"><table><tbody>${hits.map(x=>`<tr data-e="${esc(x.ticker)}" style="cursor:pointer"><td class="tk l">${logoImg(x.byma,"logo-s")}${esc(x.byma)}</td><td class="nm l">${esc(x.nombre)}</td><td class="l mut">${esc(BQDE(x.byma)?.nombre||"")}</td><td>${chip(x.notas?.general)}</td></tr>`).join("")}</tbody></table></div>`:""}
@@ -1549,7 +1550,7 @@ async function bloquePag(m, id){
     const pc_ = KS.filter(k=>k.peC>0&&k.pe); if (pc_.length) hoy.push(`P/E mediano: <b>${nx(medi(pc_.map(k=>k.pe)))}x</b> con la ganancia de hoy, <b>${nx(medi(pc_.map(k=>k.peC)))}x</b> con la ganancia promedio del ciclo. Dividendo mediano: <b>${pc0(medi(KS.map(k=>k.div)),1)}</b>.`); }
   else if (T==="salud"){ const pr = KS.filter(k=>k.mu!=null&&k.mu>0).length; hoy.push(`<b>${pr} de ${KS.length}</b> ganan plata en la operación. Ventas: <b>${pct(medi(KS.map(k=>k.vg1)),0)}</b> el último año (mediana).`); }
   else if (T==="software"){ const ks = fil.map(r=>r.k);
-    hoy.push(`Ventas: <b>${pct(medi(ks.map(k=>k.vg1)),0)}</b> el último año (mediana), contra <b>${pct(medi(ks.map(k=>k.v3)),0)}</b> por año en 3 años.`);
+    hoy.push(`Ventas: <b>${pct(medi(ks.map(k=>k.vg1)),0)}</b> el último año y <b>${pct(medi(ks.map(k=>k.vq)),0)}</b> en el último trimestre (medianas).`);
     hoy.push(`Flujo libre mediano: <b>${pc0(medi(ks.map(k=>k.fcfm)))}</b> de las ventas; compensación en acciones: <b>${pc0(medi(ks.map(k=>k.sbcv)))}</b>. Precio / flujo libre mediano: <b>${nx(medi(ks.map(k=>k.pfcf)))}x</b>.`); }
   else if (T==="hardware"){ const ks = fil.map(r=>r.k);
     hoy.push(`Ventas: <b>${pct(medi(ks.map(k=>k.vg1)),0)}</b> el último año (mediana). P/E esperado mediano: <b>${nx(medi(ks.map(k=>k.pefwd>0?k.pefwd:null)))}x</b>.`);
@@ -1561,13 +1562,13 @@ async function bloquePag(m, id){
     hoy.push(`Inversión mediana: <b>${nx(medi(ks.map(k=>k.cx)),1)} veces</b> lo que venden. ${ks.filter(k=>k.fcf!=null&&k.fcf<0).length} de ${ks.length} tienen flujo libre negativo.`);
     hoy.push(`Deuda total del bloque: <b>US$ ${big(ks.reduce((a,k)=>a+(k.deuda||0),0))}</b>, contra caja de US$ ${big(ks.reduce((a,k)=>a+(k.caja||0),0))}.`); }
   else if (T==="crecimiento" || T==="equipos"){ const ks = fil.map(r=>r.k);
-    hoy.push(`Crecimiento mediano de ventas: <b>${pct(medi(ks.map(k=>k.v3)),0)}</b> por año en 3 años. Margen bruto mediano: <b>${pc0(medi(ks.map(k=>k.mb)))}</b>.`);
+    hoy.push(`Crecimiento mediano de ventas: <b>${pct(medi(ks.map(k=>k.vq)),0)}</b> en el último trimestre contra un año antes. Margen bruto mediano: <b>${pc0(medi(ks.map(k=>k.mb)))}</b>.`);
     hoy.push(`P/E esperado mediano: <b>${nx(medi(ks.map(k=>k.pefwd)))}x</b>, contra <b>${nx(medi(ks.map(k=>k.pe)))}x</b> de los últimos 12 meses.`);
     if (T==="equipos"){ const al = ks.filter(k=>k.pctl!=null&&k.pctl>=0.75).length, cn = ks.filter(k=>k.pctl!=null).length; hoy.push(`<b>${al} de ${cn}</b> tienen el margen en la zona alta de su propia historia.`); } }
   else if (T==="ciclo"){ const al = fil.filter(r=>r.k.pctl!=null&&r.k.pctl>=0.75).length, cn = fil.filter(r=>r.k.pctl!=null).length;
     hoy.push(`<b>${al} de ${cn}</b> empresas tienen el margen en la zona alta de su propia historia.`);
     const pcs = fil.map(r=>r.k).filter(k=>k.peC!=null&&k.peC>0&&k.pe); if (pcs.length) hoy.push(`P/E mediano del bloque: <b>${nx(medi(pcs.map(k=>k.pe)))}x</b> con la ganancia de hoy, <b>${nx(medi(pcs.map(k=>k.peC)))}x</b> con la ganancia promedio del ciclo.`); }
-  else if (L){ const ks = fil.map(r=>r.k); hoy.push(`Crecimiento mediano de ventas: <b>${pct(medi(ks.map(k=>k.v3)),0)}</b> por año en 3 años. P/E esperado mediano: <b>${nx(medi(ks.map(k=>k.pefwd)))}x</b>.`);
+  else if (L){ const ks = fil.map(r=>r.k); hoy.push(`Crecimiento mediano de ventas: <b>${pct(medi(ks.map(k=>k.vq)),0)}</b> en el último trimestre contra un año antes. P/E esperado mediano: <b>${nx(medi(ks.map(k=>k.pefwd)))}x</b>.`);
     const sob = ks.filter(k=>k.desc!=null&&k.desc>0).length; hoy.push(`<b>${sob} de ${ks.filter(k=>k.desc!=null).length}</b> cotizan por encima de su propio P/E mediano.`); }
   const r3 = medi(xs.map(x=>x.r3m)), r12 = medi(xs.map(x=>x.r12m)), nm = medi(fil.map(r=>r.n));
   m.innerHTML = `<button class="btn" id="bv">← Bloques</button> <button class="btn" id="bcmp">Comparar precios del bloque</button>
@@ -1683,7 +1684,7 @@ function exigeCard(f, x){
 function proximoCard(f){
   const a = f.analistas||{}, pb = a.proximo_balance, hoy = new Date().toISOString().slice(0,10);
   const N = NARR?.empresas?.[f.byma] || NARR?.empresas?.[f.ticker];
-  const mirar = (N?.mirar||[]).filter(([d])=>d>=hoy).slice(0,4);
+  const mirar = (N?.mirar||[]).filter(([d])=>d>=hoy);
   const rs = (a.sorpresas||[]).map(z=>z.reaccion).filter(z=>z!=null), mov = rs.length ? rs.reduce((s_,z)=>s_+Math.abs(z),0)/rs.length : null;
   const usd = !f.moneda_reporte || f.moneda_reporte==="USD";
   const epsY = a.prox_eps!=null && a.prox_eps_antes ? a.prox_eps/Math.abs(a.prox_eps_antes) - (a.prox_eps_antes<0?-1:1) : null;
@@ -1708,8 +1709,8 @@ function momentoCard(f){
   const dm = !banco && u.m!=null && u.mp!=null ? u.m - u.mp : null;
   const sp = (a.sorpresas||[]).filter(z=>z.sorpresa!=null), sup = sp.filter(z=>z.sorpresa>0.02).length;
   const r90 = a.rev_0y_90;
-  let pts = (ac||0) + (dm==null?0:dm>0.01?1:dm<-0.01?-1:0) + (r90==null?0:r90>0.02?1:r90<-0.02?-1:0) + (sp.length>=3?(sup>=sp.length-1?1:sup<=1?-1:0):0);
-  const ver = pts>=2 ? ["Mejora","var(--pos)"] : pts<=-2 ? ["Empeora","var(--neg)"] : ["Estable","var(--accent)"];
+  const AT = analizar(f).tend;
+  const ver = AT==="Mejora" ? ["Mejora","var(--pos)"] : AT==="Empeora" ? ["Empeora","var(--neg)"] : ["Estable","var(--accent)"];
   const W = 320, H = 110, n = yoy.length, mx = Math.max(0.05, ...yoy.map(z=>Math.abs(z.v))), bw = Math.min(W/n*0.62, 34), y0 = H/2;
   const bars = yoy.map((z,i)=>{ const h = Math.abs(z.v)/mx*(H/2-14), x0 = W*(i+0.5)/n - bw/2; return `<rect x="${x0}" y="${z.v>=0?y0-h:y0}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="${z.v>=0?"var(--pos)":"var(--neg)"}" opacity="${i===n-1?1:0.55}"><title>${esc(z.t)}: ${pct(z.v,0)}</title></rect>${i===n-1||i===0?`<text x="${W*(i+0.5)/n}" y="${z.v>=0?y0-h-4:y0+h+12}" text-anchor="middle" font-size="11" fill="var(--text)">${pct(z.v,0)}</text>`:""}`; }).join("");
   const lin = [];
@@ -2176,7 +2177,7 @@ function panelNarrativa(f){
     <section class="fgrid"><div class="card nv-c" data-sc="#45c27c"><h3>Bullish case <span class="mut">· por qué puede subir</span></h3>${lista(N.bull||[],"var(--pos)")}</div>
       <div class="card nv-c" data-sc="#ef6b6b"><h3>Bearish case <span class="mut">· por qué puede bajar</span></h3>${lista(N.bear||[],"var(--neg)")}</div></section>
     <section class="fgrid"><div class="card" data-sc="#e8c264"><h3>En la práctica</h3><p class="nv-prac">${esc(N.practica||"")}</p></div>
-      <div class="card" data-sc="#6ea8ff"><h3>Qué mirar</h3>${mirar.length?`<ul class="nv-m">${mirar.map(([d,t])=>`<li><b>${fch2(d)}</b><span>${esc(t)}</span></li>`).join("")}</ul>`:`<p class="mut">Sin fechas próximas cargadas.</p>`}</div></section>
+      <div class="card" data-sc="#6ea8ff"><h3>Qué mirar</h3><p class="mut">Las fechas y lo que hay que mirar en cada una están en la pestaña Resumen, tarjeta "Próximo balance"${mirar.length?` (${mirar.length} cargada${mirar.length>1?"s":""})`:""}.</p></div></section>
     ${auto("A favor","En contra")}
     <p class="mut small">La narrativa escrita resume noticias y balances a la fecha indicada; los puntos de abajo salen solos de los datos de la ficha y se actualizan cada semana. No es una recomendación.</p>`;
 }
@@ -2308,7 +2309,7 @@ async function ficha(m, t){
       ${filaV("PEG","peg",z=>z==null?"—":nx(z,2),"P/E esperado dividido por el crecimiento esperado de la ganancia. Cerca de 1 o menos: el precio acompaña el crecimiento.")}
       ${f.tipo==="banco"?filaV("Precio / valor libro","pvl",xx,"El múltiplo clave para bancos: se mira junto con el ROE."):`${filaV("EV/EBITDA","ev_ebitda",xx)}${filaV("Precio / flujo libre","pfcf",xx)}`}
       ${filaV("Precio / ventas","ps",xx)}
-      </tbody></table></div><p class="mut small">Mediana de su sector dentro de las 125 (${secE.length} empresas).</p>
+      </tbody></table></div><p class="mut small">Mediana de su sector (${secE.length} empresas).</p>
       ${f.tipo==="cripto"?`<p class="aviso">Valuación poco representativa: depende del bitcoin.</p>`:""}${cicloAviso(f)}</div>
       <div class="card"><h3>P/E en los últimos años</h3>${bd?bandaPE(bd, v.pe):`<p class="mut">Sin historia suficiente de ganancias positivas.</p>`}</div></section>
     <section class="fgrid"><div class="card"><h3>Devolución al accionista</h3>
