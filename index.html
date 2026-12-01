@@ -656,6 +656,7 @@ const TABS = [
   {id:"hoy", t:"Hoy", ok:true},
   {id:"lista", t:"Lista", ok:true},
   {id:"tecnico", t:"Técnico", ok:true},
+  {id:"expect", t:"Expectativas", ok:true},
   {id:"seguimiento", t:"Seguimiento", ok:true},
   {id:"empresas", t:"Empresas", ok:true},
   {id:"factores", t:"Factores", ok:true},
@@ -767,7 +768,7 @@ function kpis(){
 function navegar(){
   document.getElementById("nav").innerHTML = TABS.map(x=>
     `<button class="${x.id===tab?"on":""}" data-t="${x.id}">${x.t}${x.ok?"":'<span class="pr">·</span>'}</button>`).join("");
-  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t; if (["empresas","lista","factores","tecnico"].includes(tab)){ EST.sel=null; EST.bloque=null; EST.vista=null; } window.scrollTo(0,0); navegar(); render()});
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t; if (["empresas","lista","factores","tecnico","expect"].includes(tab)){ EST.sel=null; EST.bloque=null; EST.vista=null; } window.scrollTo(0,0); navegar(); render()});
 }
 
 const HYZ = "America/Argentina/Buenos_Aires";
@@ -903,6 +904,7 @@ function render(){
   if (tab==="factores"){ if (EST.sel) return ficha(m, EST.sel); return factoresTab(m); }
   if (tab==="tecnico"){ if (EST.sel) return ficha(m, EST.sel); return tecnicoTab(m); }
   if (tab==="seguimiento") return seguimientoTab(m);
+  if (tab==="expect"){ if (EST.sel) return ficha(m, EST.sel); return expectTab(m); }
   if (tab==="lista"){ if (EST.vista==="cmp" && CMP.length) return comparador(m); if (EST.sel) return ficha(m, EST.sel); return lista(m); }
   return empresas(m);
 }
@@ -1450,7 +1452,7 @@ const TIPS = {
   analistas:"Si suben o bajan sus estimaciones de ganancia (90 días), revisiones netas del último mes y si la empresa viene superando lo esperado.",
   mueve:"Factores que la mueven más allá del mercado (tasa, dólar, petróleo, bitcoin), medidos en los últimos 18 meses. ✔ = relación firme.",
   margen:"Margen operativo de los últimos 12 meses y, al lado, el de un año normal (mediana de sus años anteriores). Rojo = inflado, posible pico de ciclo · naranja = alto o recién rentable · verde = normal · azul = deprimido. No toca la nota: es una alerta.",
-  exige:"Cuánto tiene que crecer la ganancia por año, durante 5 años, para justificar el precio de hoy (supone 20 veces ganancias al final y 8% anual pedido, descontando dividendos). Color contra lo que esperan los analistas: verde = vara baja · azul = razonable · naranja = alta · rojo = muy alta · violeta = el precio descuenta que la ganancia caiga · gris = sin dato o base chica.",
+  exige:"Cuánto tiene que crecer la ganancia por año, durante 5 años, para justificar el precio de hoy (supone 20 veces ganancias al final y 8% anual pedido, descontando dividendos). Color contra lo que esperan los analistas: verde = vara baja · azul = razonable · naranja = alta · rojo = muy alta · violeta = con el margen en un pico, el precio descuenta que la ganancia caiga · gris = sin dato o base chica.",
   vs_ma200:"Cuánto está el precio arriba (+) o abajo (−) de su promedio de las últimas 200 ruedas.",
   premio:"Cuánto más caro (+) o barato (−) cotiza el CEDEAR frente al CCL implícito de todo el mercado.",
   liquidez:"Cuánto se opera el CEDEAR en BYMA. Con liquidez baja conviene operar con precio límite.",
@@ -1522,7 +1524,7 @@ async function lista(m){
     <td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td><td class="nm l ln">${esc(x.nombre)}</td><td class="l mut">${esc(BQDE(x.byma)?.nombre||"—")}</td><td>${chip(x.notas?.general)}</td><td class="l">${perfTag(x)}</td>${SUBN.map(([k])=>`<td class="c-a sub">${mini(x.notas?.[k])}</td>`).join("")}
     <td class="l lm">${ms.length?ms.map(z=>`${esc(FX.F[z.f]?.nombre||z.f)}${okm(FX.empresas[x.byma].f[z.f]?.v)}`).join(" · "):'<span class="mut">—</span>'}</td>
     <td>${(()=>{ const N = margenNivel(x.margen_hist); return N ? `<span style="color:${N.c}" title="${esc(N.t)}: ${esc(N.x)}">${pct(x.margen_hist.ttm,0).replace("+","")} <span class="mut">· ${pct(x.margen_hist.normal,0).replace("+","")}</span></span>` : '<span class="mut">—</span>'; })()}</td>
-    <td>${(()=>{ const g = exige(peVivo(x), x.val?.div_yield), V = vara(g, x.crec_eps_1y); return g==null ? '<span class="mut">—</span>' : `<span title="${V?esc(V.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${V?.c||"inherit"}">${pct(g,0)}</span>`; })()}</td><td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td>
+    <td>${(()=>{ const g = exige(peVivo(x), x.val?.div_yield), V = vara(g, x.crec_eps_1y, peVivo(x), enPico(x)); return g==null ? '<span class="mut">—</span>' : `<span title="${V?esc(V.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${V?.c||"inherit"}">${pct(g,0)}</span>`; })()}</td><td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td>
     <td class="${x.premio>0.03?"neg":x.premio<-0.03?"pos":""}">${pct(x.premio)}</td><td class="l c-liq"><span class="tag ${(x.liquidez||"").split(" ")[0]}">${esc(x.liquidez)}</span></td><td class="c-bal">${fch2(x.proximo_balance)}</td></tr>`; }).join("")}</tbody></table></div>`;
   const re = ()=>lista(m);
   m.querySelector("#lq").oninput = e=>{EST.lq=e.target.value; re(); const i=m.querySelector("#lq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
@@ -1707,26 +1709,83 @@ function margenNivel(mh){
 const EXR = 0.08, EXPE = 20;
 const peVivo = (x, f) => { const v = (f||x||{}).val?.pe_fwd ?? x?.val?.pe_fwd; if (!(v>0)) return null; const pv = x?.px_val || f?.precio, pa = x?.precio || f?.precio; return pv && pa ? v*pa/pv : v; };
 const exige = (pe, dy) => pe>0 ? Math.pow(pe*Math.pow(1+EXR-Math.min(Math.max(dy||0,0),0.06),5)/EXPE, 1/4) - 1 : null;
-function vara(g, esp){
+const ritmo = esp => { if (esp==null) return null; const e = Math.min(Math.max(esp,-0.5),1.0); let m = 1; for (let t=2;t<=5;t++) m *= 1 + e + (0.06-e)*(t-2)/3; return Math.pow(m, 1/4) - 1; };
+const enPico = x => margenNivel(x?.margen_hist)?.t==="Inflado" || x?.ciclo_val?.estado==="pico";
+function vara(g, esp, pe, pico){
   if (g==null) return null;
-  if (g < 0) return {t:"Descuenta caída", c:"#b49cf0", d:esp==null?null:g-esp};
+  if (g < 0 && pico) return {t:"Descuenta caída", c:"#b49cf0", d:esp==null?null:g-ritmo(esp)};
   if (esp==null) return {t:"Sin estimación", c:"var(--muted)"};
-  if (esp > 0.6) return {t:"Base chica", c:"var(--muted)", chica:true};
-  const d = g - esp;
+  if (esp > 1.5 || pe > 80) return {t:"Base chica", c:"var(--muted)", chica:true};
+  const d = g - ritmo(esp);
   if (d <= -0.10) return {t:"Vara baja", c:"var(--pos)", d};
   if (d <= 0.05) return {t:"Vara razonable", c:"var(--blue)", d};
   if (d <= 0.15) return {t:"Vara alta", c:"#e8b860", d};
   return {t:"Vara muy alta", c:"var(--neg)", d};
 }
+function potencial(pe, dy, esp){
+  if (!(pe>0) || esp==null) return null;
+  const e = Math.min(Math.max(esp,-0.5),1.0), r = 1+EXR-Math.min(Math.max(dy||0,0),0.06);
+  let m = 1; for (let t=2;t<=5;t++) m *= 1 + e + (0.06-e)*(t-2)/3;
+  return EXPE*m/Math.pow(r,5)/pe - 1;
+}
+function expectFilas(){
+  return E.empresas.map(x=>{
+    const pe = peVivo(x), dy = x.val?.div_yield, g = exige(pe, dy), esp = x.crec_eps_1y, V = vara(g, esp, pe, enPico(x));
+    const ok = V && !V.chica && esp!=null && g!=null && x.tipo!=="cripto";
+    return {x, pe, g, esp, rit: ok ? ritmo(esp) : null, V, ok, d: ok ? g-ritmo(esp) : null, pot: ok ? potencial(pe, dy, esp) : null, MN: margenNivel(x.margen_hist)};
+  });
+}
+function expectTab(m){
+  const F = expectFilas(), q = (EST.xq||"").trim().toUpperCase();
+  const vis = F.filter(r=>(!EST.xb || r.x.bloque===EST.xb) && (!q || r.x.byma.includes(q) || (r.x.nombre||"").toUpperCase().includes(q)) && (!EST.xv || r.V?.t===EST.xv));
+  const pts = vis.filter(r=>r.ok);
+  const W = 640, H = 470, L = 56, R = 18, T = 18, B = 52, pw = W-L-R, ph = H-T-B;
+  const x0 = -0.2, x1 = 0.8, y0 = -0.4, y1 = 0.6;
+  const cx = v => L + pw*(Math.min(Math.max(v,x0),x1)-x0)/(x1-x0), cy = v => T + ph*(1-(Math.min(Math.max(v,y0),y1)-y0)/(y1-y0));
+  let g = "";
+  for (let v=-0.4; v<=0.6001; v+=0.2) g += `<line x1="${L}" x2="${L+pw}" y1="${cy(v)}" y2="${cy(v)}" stroke="#1f2a4c"/><text x="${L-8}" y="${cy(v)+4}" font-size="13" fill="#7d89b0" text-anchor="end">${Math.round(v*100)}%</text>`;
+  for (let v=-0.2; v<=0.8001; v+=0.2) g += `<line y1="${T}" y2="${T+ph}" x1="${cx(v)}" x2="${cx(v)}" stroke="#1f2a4c"/><text y="${T+ph+20}" x="${cx(v)}" font-size="13" fill="#7d89b0" text-anchor="middle">${Math.round(v*100)}%</text>`;
+  { let d_ = ""; for (let v=x0; v<=x1+1e-9; v+=0.02) d_ += (d_?" L":"M") + cx(v) + "," + cy(ritmo(v)); g += `<path d="${d_}" fill="none" stroke="#8a93ad" stroke-width="1.5" stroke-dasharray="6 5"/>`; }
+  g += `<text x="${L+10}" y="${T+20}" font-size="14" fill="#e5534b" font-weight="600">Vara alta: el precio pide más</text><text x="${L+pw-10}" y="${T+ph-12}" font-size="14" fill="#2eb872" font-weight="600" text-anchor="end">Vara baja: el precio pide menos</text>`;
+  const top = new Set([...pts].sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,10).map(r=>r.x.byma));
+  pts.forEach(r=>{ const X = cx(r.esp), Y = cy(r.g);
+    g += `<circle cx="${X}" cy="${Y}" r="6.5" fill="${r.V.c}" stroke="#0b1224" stroke-width="2" data-e="${esc(r.x.byma)}" style="cursor:pointer" data-tip="${esc(`${r.x.byma} · ${r.x.nombre}: el precio exige ${pct(r.g,0)} por año; los analistas esperan ${pct(r.esp,0)} el año próximo (ritmo de 5 años: ${pct(r.rit,0)}). ${r.V.t}.`)}"/>`;
+    if (top.has(r.x.byma)) g += `<text x="${X+9}" y="${Y+4}" font-size="12" fill="#e8ecf7" pointer-events="none">${esc(r.x.byma)}</text>`; });
+  g += `<text x="${L+pw/2}" y="${H-6}" font-size="13" fill="#aab3cf" text-anchor="middle">Lo que esperan los analistas: crecimiento de la ganancia el año próximo</text><text transform="translate(14 ${T+ph/2}) rotate(-90)" font-size="13" fill="#aab3cf" text-anchor="middle">Lo que exige el precio, por año, 5 años</text>`;
+  const sk = EST.xs || "d", sd = EST.xd || 1;
+  const val = {byma:r=>r.x.byma, nombre:r=>r.x.nombre, g:r=>r.g, esp:r=>r.esp, rit:r=>r.rit, d:r=>r.d, pot:r=>r.pot, pe:r=>r.pe, margen:r=>r.MN?.d ?? null, general:r=>r.x.notas?.general ?? null}[sk];
+  const rows = [...vis].sort((a,b)=>{ const A = val(a), Bv = val(b); if (A==null && Bv==null) return 0; if (A==null) return 1; if (Bv==null) return -1; return (typeof A==="string" ? A.localeCompare(Bv) : A-Bv)*sd; });
+  const XT = {g:"Cuánto tiene que crecer la ganancia por año, durante 5 años, para justificar el precio de hoy.", esp:"Crecimiento de la ganancia que esperan los analistas para el próximo año.", rit:"Ritmo anual promedio de 5 años si la ganancia crece lo que esperan los analistas el año próximo y después se va normalizando hacia 6%. Es lo que se compara con lo que exige el precio: un año muy bueno no alcanza si después el crecimiento se frena.", d:"Exige menos el ritmo esperado a 5 años. Negativo: el precio pide menos de lo que se espera (vara baja). Positivo: pide más (vara alta).", pot:"Cuánto valdría la acción si la ganancia crece lo que esperan los analistas el año próximo y después se va normalizando hacia 6% anual, con los mismos supuestos (20 veces ganancias en 5 años y 8% anual pedido). Es una referencia, no un precio objetivo.", pe:"Precio sobre la ganancia esperada a 12 meses, con el precio de hoy.", margen:TIPS.margen, general:TIPS.general};
+  const th = (k,t,c="") => `<th class="${c}" data-xs="${k}"${XT[k]?` data-tip="${esc(XT[k])}"`:""}>${t}${sk===k?(sd>0?" ▲":" ▼"):""}</th>`;
+  const lect = ["Vara baja","Vara razonable","Vara alta","Vara muy alta","Descuenta caída","Base chica","Sin estimación"];
+  const cnt = t => F.filter(r=>r.V?.t===t).length;
+  m.innerHTML = `<section class="tec-top"><h2>Expectativas</h2><p class="mut">Qué está pagando el precio de hoy y si lo que esperan los analistas alcanza para justificarlo. La pregunta no es si una acción es cara o barata, sino si el crecimiento que exige el precio es más o menos de lo que se espera.</p></section>
+  <div class="tkp tkps" style="margin-top:10px">${lect.slice(0,5).map(t=>`<div data-xv="${t}" style="cursor:pointer;${EST.xv===t?"outline:2px solid var(--accent)":""}"><span>${t}</span><b style="color:${{"Vara baja":"var(--pos)","Vara razonable":"var(--blue)","Vara alta":"#e8b860","Vara muy alta":"var(--neg)","Descuenta caída":"#b49cf0"}[t]}">${cnt(t)}</b></div>`).join("")}</div>
+  <div class="bar"><input id="xq" placeholder="Buscar ticker o empresa" value="${esc(EST.xq||"")}"><select id="xb"><option value="">Todos los bloques</option>${BQ.bloques.map(b=>`<option value="${b.id}" ${b.id===EST.xb?"selected":""}>${esc(b.nombre)}</option>`).join("")}</select>${EST.xv?`<button class="btn" id="xv0" style="margin:0">Ver todas</button>`:""}<span class="mut small">${vis.length} de ${F.length}</span></div>
+  <section class="fgrid"><div class="card" style="grid-column:1/-1"><h3>Lo que exige el precio contra lo que esperan los analistas</h3>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:760px;height:auto;display:block;margin:0 auto" role="img" aria-label="Dispersión: crecimiento esperado por los analistas contra crecimiento que exige el precio">${g}</svg>
+    <p class="mut small" style="margin-top:6px">Cada punto es una empresa (tocalo para ver el detalle; doble toque o clic abre la ficha). Sobre la línea punteada el precio pide exactamente lo esperado (el crecimiento del año próximo, normalizándose después hacia 6%). Arriba, el precio exige más: necesita que la empresa sorprenda. Abajo, exige menos: si se cumple lo esperado, hay margen de suba. Los valores fuera de escala se dibujan en el borde. No aparecen las que pierden plata, las de ganancia de partida muy chica ni las que no tienen estimación.</p></div></section>
+  <div class="wrap lwrap"><table class="ltab"><thead><tr>${th("byma","CEDEAR","l")}${th("nombre","Empresa","l")}${th("pe","P/E esp.")}${th("g","Precio exige")}${th("esp","Esperan año próx.")}${th("rit","Ritmo 5 años")}${th("d","Diferencia")}<th data-tip="${esc(TIPS.exige)}">Lectura</th>${th("pot","Potencial si se cumple")}${th("margen","Margen vs. normal")}${th("general","Nota")}</tr></thead><tbody>
+  ${rows.map(r=>`<tr data-e="${esc(r.x.byma)}"><td class="l"><b>${esc(r.x.byma)}</b></td><td class="l">${esc(r.x.nombre)}</td><td>${r.pe?nx(r.pe)+"x":"—"}</td><td>${r.g==null?"—":pct(r.g,0)}</td><td>${r.esp==null?"—":pct(r.esp,0)}</td><td>${r.rit==null?"—":pct(r.rit,0)}</td><td class="${r.d==null?"":r.d<0?"pos":"neg"}">${r.d==null?"—":pct(r.d,0)}</td><td class="l">${r.V?`<span style="color:${r.V.c};font-weight:600">${r.V.t}</span>`:'<span class="mut">—</span>'}</td><td class="${r.V?.t==="Descuenta caída"||r.MN?.t==="Inflado"?"mut":cls(r.pot)}"${r.V?.t==="Descuenta caída"||r.MN?.t==="Inflado"&&r.pot!=null?` data-tip="Ganancias en un posible pico: este potencial supone que se sostienen, y el mercado no lo cree. Tomarlo con mucha cautela."`:""}>${r.pot==null?"—":pct(Math.min(r.pot,3),0)+(r.pot>3?"+":"")+(r.V?.t==="Descuenta caída"||r.MN?.t==="Inflado"?" ⚠":"")}</td><td>${r.MN?`<span style="color:${r.MN.c}">${r.MN.t}</span>`:'<span class="mut">—</span>'}</td><td>${r.x.notas?.general!=null?nx(r.x.notas.general,1):"—"}</td></tr>`).join("")}
+  </tbody></table></div>
+  <details class="help" style="margin-top:12px"><summary>Cómo se calcula</summary><p class="small">Precio exige: con el precio de hoy y la ganancia esperada a 12 meses, cuánto tiene que crecer la ganancia por año durante 5 años para que, si después la acción cotiza a ${EXPE} veces ganancias (cerca del promedio del mercado), el inversor gane ${Math.round(EXR*100)}% anual, descontando lo que cobra en dividendos. Esperan: crecimiento de la ganancia que proyectan los analistas para el año próximo (Yahoo). Ritmo 5 años: ese crecimiento el año próximo, normalizándose después hacia 6% anual; es lo que se compara con lo que exige el precio para leer la vara. Potencial: el mismo cálculo al revés, suponiendo que la ganancia crece lo esperado el año próximo y después se normaliza hacia 6% anual. Limitaciones: es una sola estimación a un año para un cálculo a cinco; en empresas muy estables el mercado suele pagar más de ${EXPE} veces, así que la vara se ve más alta de lo que es; en cíclicas en pico de ganancias (margen inflado) lo esperado puede no durar.</p></details>`;
+  const re = ()=>expectTab(m);
+  m.querySelector("#xq").oninput = e=>{EST.xq=e.target.value; re(); const i=m.querySelector("#xq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
+  m.querySelector("#xb").onchange = e=>{EST.xb=e.target.value; re();};
+  m.querySelector("#xv0")?.addEventListener("click", ()=>{EST.xv=null; re();});
+  m.querySelectorAll("[data-xv]").forEach(d=>d.onclick=()=>{EST.xv = EST.xv===d.dataset.xv ? null : d.dataset.xv; re();});
+  m.querySelectorAll("th[data-xs]").forEach(h=>h.onclick=()=>{const k=h.dataset.xs; if (EST.xs===k) EST.xd*=-1; else {EST.xs=k; EST.xd=["byma","nombre","d","g","pe"].includes(k)?1:-1;} re();});
+  m.querySelectorAll("tr[data-e]").forEach(r=>r.onclick=()=>{ EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render(); });
+  m.querySelectorAll("circle[data-e]").forEach(c=>c.ondblclick=c.onclick=e=>{ if (e.detail>=2 || !("ontouchstart" in window)){ EST.sel=c.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render(); } });
+}
 function exigeCard(f, x){
-  const pe = peVivo(x, f), dy = (f.val||x?.val||{}).div_yield, g = exige(pe, dy), esp = (f.analistas||{}).crec_eps_1y ?? x?.crec_eps_1y, V = vara(g, esp);
-  const pico = f.ciclo_val?.estado==="pico";
+  const pe = peVivo(x, f), dy = (f.val||x?.val||{}).div_yield, g = exige(pe, dy), esp = (f.analistas||{}).crec_eps_1y ?? x?.crec_eps_1y, pico = enPico(f) || enPico(x), V = vara(g, esp, pe, pico);
   if (g==null) return `<div class="card"><h3>Qué exige el precio</h3><p class="lect">${f.tipo==="cripto"?"Su precio depende sobre todo del bitcoin, no de sus ganancias: este cálculo no aplica.":"No hay ganancia esperada positiva para los próximos 12 meses: el precio apuesta a ganancias que todavía no existen. Cuanto más lejos estén, más riesgo."}</p></div>`;
   let txt;
-  if (g < 0) txt = `Con el precio de hoy, el mercado descuenta que la ganancia <b>caiga ${pct(Math.abs(g),0).replace("+","")} por año</b> durante 5 años. ${esp!=null&&esp>0?`Los analistas, en cambio, esperan que suba ${pct(esp,0).replace("+","")} el año próximo. `:""}${pico?"Es lo típico en un pico de ciclo: el mercado no cree que estas ganancias duren.":"O el mercado no cree que estas ganancias duren, o ve un riesgo que los analistas no."}`;
-  else txt = `Para justificar el precio de hoy, la ganancia por acción tiene que crecer <b>${pct(g,0).replace("+","")} por año durante 5 años</b>. ${esp!=null?`Los analistas esperan ${pct(esp,0)} el año próximo. `:""}${V.chica?"Ese salto sale de una ganancia de partida muy chica, así que no sirve para comparar: conviene mirar cuánto tiempo puede sostener un crecimiento alto.":V.d==null?"":V.d<=-0.10?"El precio pide menos de lo que se espera: si se cumplen las estimaciones, hay margen de suba.":V.d<=0.05?"Lo que pide el precio está en línea con lo que se espera.":V.d<=0.15?"El precio pide más de lo que se espera: necesita que la empresa sorprenda.":"El precio pide mucho más de lo que se espera: cualquier decepción puede pegar fuerte."}${pico&&g<0.05?" Ojo: las ganancias están en un pico de ciclo.":""}`;
+  if (g < 0) txt = `Con el precio de hoy, ni siquiera hace falta que la ganancia crezca: alcanzaría con que <b>caiga ${pct(Math.abs(g),0).replace("+","")} por año</b> durante 5 años. ${esp!=null&&esp>0?`Los analistas, en cambio, esperan que suba ${pct(esp,0).replace("+","")} el año próximo. `:""}${pico?"Con el margen en un pico, es lo típico de un techo de ciclo: el mercado no cree que estas ganancias duren.":"O la acción está barata, o el mercado ve un riesgo que los analistas no (algo frecuente en bancos, petroleras y empresas maduras, que suelen cotizar a menos de 20 veces ganancias)."}`;
+  else txt = `Para justificar el precio de hoy, la ganancia por acción tiene que crecer <b>${pct(g,0).replace("+","")} por año durante 5 años</b>. ${esp!=null?`Los analistas esperan ${pct(esp,0)} el año próximo; si después se normaliza, da un ritmo de ${pct(ritmo(esp),0)} por año en 5 años. `:""}${V.chica?"Ese salto sale de una ganancia de partida muy chica, así que no sirve para comparar: conviene mirar cuánto tiempo puede sostener un crecimiento alto.":V.d==null?"":V.d<=-0.10?"El precio pide menos de lo que se espera: si se cumplen las estimaciones, hay margen de suba.":V.d<=0.05?"Lo que pide el precio está en línea con lo que se espera.":V.d<=0.15?"El precio pide más de lo que se espera: necesita que la empresa sorprenda.":"El precio pide mucho más de lo que se espera: cualquier decepción puede pegar fuerte."}${pico&&g<0.05?" Ojo: las ganancias están en un pico de ciclo.":""}`;
   return `<div class="card"><h3>Qué exige el precio <span class="mut">· con el precio de hoy</span></h3>
-    <div class="exg"><div><span>El precio exige</span><b class="${g<0?"neg":""}">${pct(g,0)}<small> por año</small></b></div><div><span>Analistas, año próximo</span><b>${esp==null?"—":pct(esp,0)}</b></div><div><span>Lectura</span><b style="color:${V.c};font-size:17px">${V.t}</b></div></div>
+    <div class="exg"><div><span>El precio exige</span><b class="${g<0?"neg":""}">${pct(g,0)}<small> por año</small></b></div><div><span>Analistas, año próximo</span><b>${esp==null?"—":pct(esp,0)}</b>${esp!=null?`<small>ritmo 5 años ${pct(ritmo(esp),0)}</small>`:""}</div><div><span>Lectura</span><b style="color:${V.c};font-size:17px">${V.t}</b></div></div>
     <p class="lect">${txt}</p>
     <p class="mut small">P/E sobre la ganancia esperada a 12 meses: ${nx(pe)}x. Supone que en 5 años cotiza a ${EXPE} veces ganancias (cerca del promedio del mercado) y que el inversor pide ${Math.round(EXR*100)}% anual${dy>0.005?`, de los que ${pct(dy,1).replace("+","")} ya los cobra en dividendos`:""}. Es una referencia para ver qué tan alta está la vara, no un precio objetivo.</p></div>`;
 }

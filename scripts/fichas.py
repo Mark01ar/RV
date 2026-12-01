@@ -978,7 +978,7 @@ def salida(lista, fichas, ccl):
     exg = (pef * (1.08 - dy) ** 5 / 20) ** 0.25 - 1
     esp = pd.to_numeric(L.get("crec_eps_1y"), errors="coerce") if "crec_eps_1y" in L else pd.Series(np.nan, index=L.index)
     pico = pd.Series({t_: bool((ciclo.get(t_) or {}).get("estado") == "pico") for t_ in L.index})
-    gap = (exg - esp).where((esp <= 0.6) & ~pico.reindex(L.index).fillna(False).astype(bool) & (V["tipo"] != "cripto"))
+    gap = (exg - esp).where((esp <= 1.5) & (pef <= 80) & ~pico.reindex(L.index).fillna(False).astype(bool) & (V["tipo"] != "cripto"))
     vara_r = (-gap).rank(pct=True)
     valn = pd.Series(np.where(vara_r.notna() & valn.notna(), 0.5 * valn + 0.5 * vara_r, valn), index=valn.index)
     an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce")), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
