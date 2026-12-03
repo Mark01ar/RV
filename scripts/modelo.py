@@ -1,0 +1,117 @@
+import csv
+import json
+import datetime as dt
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+DATA = RAIZ / "data"
+ARCH = DATA / "modelo.csv"
+TOPE = 4
+
+ENTRA_OW = {"fcf": 0.20, "ebit": 0.20, "sol": 6.5, "d200": 0.0, "d50": -0.05, "rev": 0.0}
+SALE_OW = {"fcf": 0.15, "ebit": 0.15, "sol": 5.5, "d200": -0.05, "d50": -0.10, "rev": -0.03}
+ENTRA_UW = {"fcf": 0.05, "sol": 4.0, "d200": 0.0, "rev": 0.0}
+SALE_UW = {"fcf": 0.10, "sol": 5.0, "d200": 0.05, "rev": 0.02}
+
+
+def leer():
+    if not ARCH.exists():
+        return []
+    with ARCH.open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def escribir(filas):
+    with ARCH.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["ticker", "tipo", "desde", "px", "spy", "hasta", "px_fin", "spy_fin", "motivo"])
+        w.writeheader()
+        for x in filas:
+            w.writerow({k: x.get(k, "") for k in w.fieldnames})
+
+
+def datos(T):
+    E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))["empresas"]
+    out = {}
+    for x in E:
+        if x.get("tipo") in ("banco", "cripto", "etf"):
+            continue
+        p = DATA / "fichas" / f"{x['byma']}.json"
+        if not p.exists():
+            continue
+        f = json.loads(p.read_text(encoding="utf-8"))
+        cal = (f.get("notas_detalle") or {}).get("calidad") or {}
+        t = T.get(x.get("ticker")) or {}
+        e50 = ((t.get("ema") or {}).get("50") or {}).get("d")
+        d = {"fcf": cal.get("Margen flujo libre"), "ebit": cal.get("Margen EBIT"), "sol": (x.get("notas") or {}).get("solidez"),
+             "d200": t.get("d200"), "d50": e50, "rev": (f.get("analistas") or {}).get("rev_0y_90"),
+             "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio")}
+        if any(d[k] is None for k in ("fcf", "sol", "d200", "rev")):
+            continue
+        out[x["byma"]] = d
+    return out
+
+
+def cumple_ow(d, r):
+    return (d["fcf"] >= r["fcf"] and (d["ebit"] or -1) >= r["ebit"] and d["sol"] >= r["sol"] and d["d200"] >= r["d200"]
+            and (d["d50"] if d["d50"] is not None else -1) >= r["d50"] and d["rev"] >= r["rev"])
+
+
+def sigue_ow(d, r):
+    return not (d["fcf"] < r["fcf"] or (d["ebit"] or -1) < r["ebit"] or d["sol"] < r["sol"] or d["d200"] < r["d200"]
+                or (d["d50"] if d["d50"] is not None else -1) < r["d50"] or d["rev"] < r["rev"])
+
+
+def cumple_uw(d, r):
+    return d["fcf"] < r["fcf"] and d["sol"] < r["sol"] and d["d200"] < r["d200"] and d["rev"] < r["rev"]
+
+
+def sigue_uw(d, r):
+    return not (d["fcf"] >= r["fcf"] or d["sol"] >= r["sol"] or d["d200"] >= r["d200"] or d["rev"] >= r["rev"])
+
+
+def main():
+    T = json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))["tickers"]
+    fechas = [v.get("fecha") for v in T.values() if v.get("fecha")]
+    hoy = max(set(fechas), key=fechas.count) if fechas else dt.date.today().isoformat()
+    spy = (T.get("SPY") or {}).get("precio")
+    filas = leer()
+    activas = {x["ticker"]: x for x in filas if not x.get("hasta")}
+    D = datos(T)
+    nuevas = {"OW": [], "UW": []}
+    for t, x in list(activas.items()):
+        d = D.get(t)
+        ok = d is not None and (sigue_ow(d, SALE_OW) if x["tipo"] == "OW" else sigue_uw(d, SALE_UW))
+        if not ok:
+            x["hasta"] = hoy
+            x["px_fin"] = (d or {}).get("px") or ""
+            x["spy_fin"] = spy or ""
+            del activas[t]
+    for t, d in D.items():
+        if t in activas:
+            continue
+        if cumple_ow(d, ENTRA_OW):
+            nuevas["OW"].append(t)
+        elif cumple_uw(d, ENTRA_UW):
+            nuevas["UW"].append(t)
+    for tipo, lista in nuevas.items():
+        lista.sort(key=lambda t: (D[t]["nota"] or 0) * (1 if tipo == "OW" else -1), reverse=True)
+        for t in lista:
+            sec = D[t]["sector"]
+            n = sum(1 for k, x in activas.items() if x["tipo"] == tipo and D.get(k, {}).get("sector") == sec)
+            if n >= TOPE:
+                continue
+            if not D[t].get("px") or not spy:
+                continue
+            fila = {"ticker": t, "tipo": tipo, "desde": hoy, "px": D[t]["px"], "spy": spy, "hasta": "",
+                    "motivo": "Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo" if tipo == "OW"
+                    else "Perfil opuesto: poca caja, mucha deuda, tendencia bajista y estimaciones bajando"}
+            filas.append(fila)
+            activas[t] = fila
+    escribir(filas)
+    ow = sorted(k for k, x in activas.items() if x["tipo"] == "OW")
+    uw = sorted(k for k, x in activas.items() if x["tipo"] == "UW")
+    print(f"Modelo: {len(ow)} OW {ow} | {len(uw)} UW {uw}")
+
+
+if __name__ == "__main__":
+    main()

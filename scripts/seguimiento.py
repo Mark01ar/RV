@@ -147,6 +147,31 @@ def ideas(hoy, fhoy):
     return out
 
 
+def modelo(hoy, fhoy):
+    p = DATA / "modelo.csv"
+    if not p.exists():
+        return []
+    E = {x.get("byma"): x for x in json.loads((DATA / "empresas.json").read_text(encoding="utf-8")).get("empresas", [])}
+    out = []
+    for _, x in pd.read_csv(p, dtype={"hasta": str}).iterrows():
+        t = str(x["ticker"])
+        tk = (E.get(t) or {}).get("ticker") or t
+        px0, sp0 = float(x["px"]), float(x["spy"])
+        cerrada = isinstance(x.get("hasta"), str) and x["hasta"].strip() not in ("", "nan")
+        if cerrada:
+            px1, sp1 = float(x["px_fin"]), float(x["spy_fin"])
+        else:
+            px1, sp1 = hoy.get(tk), hoy.get("SPY")
+        if not px1 or not sp1:
+            continue
+        ret, rs = px1 / px0 - 1, sp1 / sp0 - 1
+        fav = (ret - rs) if x["tipo"] == "OW" else (rs - ret)
+        fin = pd.Timestamp(x["hasta"]) if cerrada else fhoy
+        out.append({"ticker": t, "nombre": (E.get(t) or {}).get("nombre"), "tipo": x["tipo"], "desde": str(x["desde"]), "ret": r(ret), "spy": r(rs),
+                    "a_favor": r(fav), "dias": int((fin - pd.Timestamp(x["desde"])).days), "cerrada": x["hasta"] if cerrada else None})
+    return out
+
+
 def main():
     fs = fotos()
     hoy, fhoy = precios_hoy()
@@ -157,9 +182,10 @@ def main():
     usa_lista = bool(rl.get("tramos"))
     rk = rl if usa_lista else rf
     ids = ideas(hoy, fhoy)
+    mod = modelo(hoy, fhoy)
     res = {"actualizado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "precios_al": fhoy.strftime("%Y-%m-%d"),
            "inicio": (ns if usa_lista else fs)[0][0].strftime("%Y-%m-%d") if (ns if usa_lista else fs) else None, "fotos": len(ns if usa_lista else fs),
-           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "ideas": ids}
+           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "modelo": mod, "ideas": ids}
     SALIDA.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     a = rk.get("acumulado", {})
     print(f"fotos {len(fs)} | mejor 20% {a.get('1')} | peor 20% {a.get('5')} | SPY {a.get('spy')} | ideas {len(ids)}")

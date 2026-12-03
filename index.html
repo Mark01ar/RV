@@ -771,7 +771,7 @@ function kpis(){
 function navegar(){
   document.getElementById("nav").innerHTML = TABS.map(x=>
     `<button class="${x.id===tab?"on":""}" data-t="${x.id}">${x.t}${x.ok?"":'<span class="pr">·</span>'}</button>`).join("");
-  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t; if (["empresas","lista","factores","tecnico","expect"].includes(tab)){ EST.sel=null; EST.bloque=null; EST.vista=null; } window.scrollTo(0,0); navegar(); render()});
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t; if (["empresas","lista","factores","tecnico","expect","seguimiento"].includes(tab)){ EST.sel=null; EST.bloque=null; EST.vista=null; } window.scrollTo(0,0); navegar(); render()});
 }
 
 const HYZ = "America/Argentina/Buenos_Aires";
@@ -906,7 +906,7 @@ function render(){
   if (tab==="macro") return macro(m);
   if (tab==="factores"){ if (EST.sel) return ficha(m, EST.sel); return factoresTab(m); }
   if (tab==="tecnico"){ if (EST.sel) return ficha(m, EST.sel); return tecnicoTab(m); }
-  if (tab==="seguimiento") return seguimientoTab(m);
+  if (tab==="seguimiento"){ if (EST.sel) return ficha(m, EST.sel); return seguimientoTab(m); }
   if (tab==="expect"){ if (EST.sel) return ficha(m, EST.sel); return expectTab(m); }
   if (tab==="lista"){ if (EST.vista==="cmp" && CMP.length) return comparador(m); if (EST.sel) return ficha(m, EST.sel); return lista(m); }
   return empresas(m);
@@ -2069,7 +2069,7 @@ function emaFlechas(e){
 let SEG = null;
 async function seguimientoTab(m){
   if (!SEG){ m.innerHTML = `<p class="mut">Cargando…</p>`; try{ const r = await fetch("data/seguimiento.json?v="+Date.now()); SEG = r.ok ? await r.json() : {}; }catch(e){ SEG = {}; } }
-  const rk = SEG.ranking || {}, A = rk.acumulado || {}, S = rk.serie || [], I = SEG.ideas || [];
+  const rk = SEG.ranking || {}, A = rk.acumulado || {}, S = rk.serie || [], I = SEG.ideas || [], MO = SEG.modelo || [];
   const sem = rk.semanas || 0;
   const QN = {"1":"Mejor 20%","2":"Segundo 20%","3":"Medio","4":"Cuarto 20%","5":"Peor 20%"};
   const col = {"1":"#3b9fd6","5":"#c4962e","todas":"#8a93ad"};
@@ -2121,7 +2121,22 @@ async function seguimientoTab(m){
         <div><span>UW promedio</span><b class="${cls(prom(uw))}" style="font-size:18px">${pct(prom(uw),1)}</b><small>a favor si bajó más</small></div></div>
       <div class="wrap" style="max-height:340px;overflow:auto"><table class="tlad"><thead><tr><td class="l mut">Ticker</td><td class="l mut">Idea</td><td class="mut">Desde</td><td class="mut">Días</td><td class="mut">Rindió</td><td class="mut">S&P 500</td><td class="mut">A favor</td></tr></thead><tbody>${irows}</tbody></table></div>
       <p class="mut small" style="margin-top:8px">"A favor" es cuánto le ganó al S&P 500 si es OW, o cuánto rindió menos si es UW, desde la fecha de carga en ideas.csv. Las cerradas se miden hasta su fecha de cierre (columna "hasta" de ideas.csv); las que se borran del archivo dejan de medirse.</p></div>
+    <div class="card" style="grid-column:1/-1"><h3>Modelo: la regla automática contra tus ideas</h3>
+      ${(()=>{ const act = MO.filter(z=>!z.cerrada), mow = MO.filter(z=>z.tipo==="OW"), muw = MO.filter(z=>z.tipo==="UW"), av = a => a.length ? a.reduce((s_,z)=>s_+(z.a_favor||0),0)/a.length : null;
+        const desde = MO.length ? MO.map(z=>z.desde).sort()[0] : null;
+        return `<p class="mut small" style="margin:0 0 10px">Cada sábado, después de actualizar los datos, la regla agrega o saca empresas sola. Se mide igual que tus ideas: contra el S&P 500 desde el día en que entró. ${desde?`Empezó el ${fch2(desde)}.`:""} Si con los meses el modelo le gana a tus ideas, ya sabés en qué confiar; si no, tu criterio suma algo que la regla no ve.</p>
+        <div class="tkp tkps" style="grid-template-columns:repeat(4,1fr);margin:0 0 10px">
+          <div><span>Modelo OW</span><b>${act.filter(z=>z.tipo==="OW").length}</b><small>a favor ${pct(av(mow),1)}</small></div>
+          <div><span>Modelo UW</span><b>${act.filter(z=>z.tipo==="UW").length}</b><small>a favor ${pct(av(muw),1)}</small></div>
+          <div><span>Modelo, promedio</span><b class="${cls(av(MO))}" style="font-size:18px">${pct(av(MO),1)}</b><small>${MO.filter(z=>z.a_favor>0).length} de ${MO.length} a favor</small></div>
+          <div><span>Tus ideas, promedio</span><b class="${cls(av(I))}" style="font-size:18px">${pct(av(I),1)}</b><small>${I.filter(z=>z.a_favor>0).length} de ${I.length} a favor</small></div></div>
+        <div class="wrap" style="max-height:340px;overflow:auto"><table class="tlad"><thead><tr><td class="l mut">Ticker</td><td class="l mut">Empresa</td><td class="l mut">Lado</td><td class="mut">Desde</td><td class="mut">Días</td><td class="mut">Rindió</td><td class="mut">S&P 500</td><td class="mut">A favor</td></tr></thead><tbody>
+          ${[...MO].sort((a,b)=>(!!a.cerrada)-(!!b.cerrada) || (a.tipo>b.tipo?1:-1) || (b.a_favor??-9)-(a.a_favor??-9)).map(z=>`<tr data-e="${esc(z.ticker)}" style="cursor:pointer"><td class="l"><b>${esc(z.ticker)}</b></td><td class="l">${esc(z.nombre||"")}</td><td class="l" style="color:${z.tipo==="OW"?"var(--pos)":"var(--neg)"}">${z.tipo}${z.cerrada?` <span class="mut small">salió ${fch2(z.cerrada)}</span>`:""}</td><td>${fch2(z.desde)}</td><td>${z.dias}</td><td class="${cls(z.ret)}">${pct(z.ret,1)}</td><td class="${cls(z.spy)}">${pct(z.spy,1)}</td><td class="${cls(z.a_favor)}"><b>${pct(z.a_favor,1)}</b></td></tr>`).join("") || `<tr><td class="l mut" colspan="8">Todavía no hay empresas.</td></tr>`}
+        </tbody></table></div>
+        <details class="help" style="margin-top:10px"><summary>La regla</summary><p class="small"><b>Entra como OW</b> si cumple todo: flujo libre de 20% o más de las ventas, margen operativo de 20% o más, solidez de 6,5 o más, precio sobre la MA200, no más de 5% debajo de la EMA50 y estimaciones de los analistas estables o subiendo en 90 días. <b>Sale</b> recién si se rompe alguna con margen: flujo libre o margen operativo debajo de 15%, solidez debajo de 5,5, precio 5% debajo de la MA200, 10% debajo de la EMA50 o estimaciones bajando más de 3%. <b>Entra como UW</b> si cumple todo: flujo libre debajo de 5%, solidez debajo de 4, precio debajo de la MA200 y estimaciones bajando. <b>Sale</b> si el flujo libre pasa 10%, la solidez pasa 5, el precio queda 5% sobre la MA200 o las estimaciones suben más de 2%. Como máximo 4 por sector de cada lado (entran primero las de mejor nota para OW y peor para UW). Quedan afuera bancos y cripto, donde esos números no aplican.</p></details>`; })()}
+    </div>
   </section>`;
+  m.querySelectorAll("tr[data-e]").forEach(r=>r.onclick=()=>{ EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render(); });
 }
 const TECAYUDA = `<details class="help" style="margin-top:10px"><summary>Cómo cargar o cambiar un análisis</summary><p class="mut small">Se cargan en el archivo <b>data/tecnico.csv</b> del repositorio, aparte de las recomendaciones de <b>ideas.csv</b>. Una línea por empresa, con estas columnas separadas por coma: <b>ticker,tipo,desde,plazo,objetivo,objetivo2,stop,nota</b>. Por ejemplo: <b>NVDA,OW,2026-11-18,3 meses,175,190,140,Rebote en soporte de 145</b>.</p><ul class="mut small">
   <li><b>ticker:</b> el de EE.UU.</li>

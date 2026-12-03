@@ -72,6 +72,9 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - if: steps.gate.outputs.correr == 'true'
+        run: python scripts/modelo.py
+        continue-on-error: true
+      - if: steps.gate.outputs.correr == 'true'
         run: python scripts/seguimiento.py
         continue-on-error: true
       - if: steps.gate.outputs.correr == 'true'
