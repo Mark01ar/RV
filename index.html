@@ -2176,7 +2176,7 @@ function panelReglas(L){
   return `<section class="card" style="margin-top:12px"><h3>Mercado y sectores <span class="mut">· regla: ponerse defensivo si el índice o el sector pasa ${N200} ruedas seguidas debajo de su EMA200</span></h3>
     <div class="rgrid">${idx.filter(Boolean).map(tile).join("")}</div>
     <div class="rgrid" style="margin-top:8px">${sec.map(tile).join("")}</div>
-    ${mercadoDef?`<div class="aviso" style="margin-top:10px"><b>Mercado en modo defensivo.</b> El índice está debajo de su EMA200: no sumar riesgo, achicar las posiciones más grandes y acercar los stops.</div>`:""}
+    ${mercadoDef?`<div class="aviso" style="margin-top:10px"><b>${idx.every(z=>z?.def)?"Mercado en modo defensivo.":"Atención: el "+idx.filter(z=>z?.def).map(z=>ETFN[z.k]).join(" y ")+" está en modo defensivo."}</b> ${idx.filter(z=>z?.def).map(z=>`${ETFN[z.k]}: ${z.n} ruedas debajo de su EMA200`).join(" · ")}${idx.some(z=>z&&!z.def)?` (el ${idx.filter(z=>z&&!z.def).map(z=>ETFN[z.k]).join(" y ")} sigue arriba)`:""}. No sumar riesgo en lo que depende de ese índice, achicar las posiciones más grandes y acercar los stops.</div>`:""}
   </section>
   <section class="fgrid">
     <div class="card"><h3>Tomar ganancia <span class="mut">· ${N50}+ ruedas seguidas debajo de la EMA50</span></h3>
@@ -2221,7 +2221,7 @@ async function tecnicoTab(m){
       <td>${rp==null?"—":`<span class="trg" title="Dónde está el precio entre el mínimo y el máximo de 3 meses"><i style="left:${(rp*100).toFixed(0)}%"></i></span>`}</td>
       <td class="${t?.vol_rel>=1.5?"pos":""}">${t?.vol_rel==null?"—":nx(t.vol_rel,1)+"x"}</td>
       <td class="l tnov">${e?`<span style="color:${EVC[e[1]]||"var(--muted)"}">${esc(e[2])}</span> <small class="mut">${fch2(e[0])}</small>`:`<span class="mut">—</span>`}</td></tr>`; };
-  m.innerHTML = `<section class="tec-top"><h2>Análisis técnico</h2><p class="mut">Dos reglas de riesgo, con respaldo en los datos: <b>tomar ganancia</b> cuando una acción pasa ${N50} ruedas seguidas cerrando debajo de su EMA50, y <b>ponerse defensivo</b> cuando el índice o el sector pasa ${N200} ruedas seguidas debajo de su EMA200. No anticipan el futuro: sirven para no quedarse en lo que dejó de funcionar. Abajo, tus análisis de TradingView.</p></section>
+  m.innerHTML = `<section class="tec-top"><h2>Análisis técnico</h2><p class="mut">Dos reglas de riesgo: <b>tomar ganancia</b> cuando una acción pasa ${N50} ruedas seguidas cerrando debajo de su EMA50, y <b>ponerse defensivo</b> cuando el índice o el sector pasa ${N200} ruedas seguidas debajo de su EMA200. No anticipan el futuro: sirven para no quedarse en lo que dejó de funcionar y para recortar las caídas grandes (la del índice bajo su media de 200 ruedas es la que más estudios respaldan). Abajo, tus análisis de TradingView.</p></section>
   ${panelReglas(L)}
   <div class="tkp">
     <div><span>Analizadas</span><b>${nA} <small>de ${L.length}</small></b></div>
