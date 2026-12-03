@@ -599,6 +599,7 @@ def main():
             de_byma = {u.get("byma"): t for t, u in uni.items()}
             mo = pd.DataFrame({"ticker": [de_byma.get(b, b) for b in mo["ticker"]], "tipo": mo["tipo"], "desde": mo["desde"], "comentario": ""})
             out["modelo"] = ideas_calc(mo, px, uni, fichas, prox)
+            ideas_tk += [t for t in mo["ticker"] if t not in ideas_tk]
     except Exception as e:
         log("modelo", e)
     try:

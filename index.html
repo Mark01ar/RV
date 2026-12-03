@@ -815,7 +815,7 @@ function hyCuando(f){
   const d = new Date(f+"T12:00:00"); return `el ${["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][d.getDay()]} ${d.getDate()}`;
 }
 function hoyTab(m){
-  if (HY===undefined){ m.innerHTML = `<p class="mut">Cargando…</p>`; fetch("data/hoy.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ HY=j; if (tab==="hoy") hoyTab(m); }); return; }
+  if (HY===undefined){ m.innerHTML = `<p class="mut">Cargando…</p>`; fetch("data/hoy.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ HY=j; if (HY && !(HY.ideas||[]).length && (HY.modelo||[]).length){ HY.ideas = HY.modelo; HY.soloModelo = true; } if (tab==="hoy") hoyTab(m); }); return; }
   if (!HY){ m.innerHTML = `<div class="card"><p class="mut">Todavía no hay datos de Hoy. Se generan los días hábiles a las 10:00, 13:00, 16:00 y 19:00.</p></div>`; return; }
   const h = HY, md = h.mercado?.datos||{}, sem = M?.semaforo, ar = h.argentina||{};
   const hoyD = new Date(new Date().toLocaleString("en-US",{timeZone:HYZ}));
@@ -841,10 +841,10 @@ function hoyTab(m){
       ${x.noticia?`<div class="nw"><a href="${esc(x.noticia.url)}" target="_blank" rel="noopener">${esc(x.noticia.titulo)}</a> <span>· ${esc(x.noticia.fuente)}</span></div>`:""}</div>`; };
   const prom = t => { const v = (h.ideas||[]).filter(x=>x.tipo===t && !x.nueva && hyFavor(x)!=null).map(hyFavor); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
   const ow = prom("OW"), uw = prom("UW");
-  const sec1 = `<section><div class="sh" style="--sc:var(--pos)"><div><div class="kick"><em>04</em>Tus recomendaciones</div><h2>Recomendaciones</h2><p>Cuánto le ganan o pierden al S&amp;P 500 desde la fecha en que las elegiste</p></div></div>
+  const sec1 = `<section><div class="sh" style="--sc:var(--pos)"><div><div class="kick"><em>04</em>Tus recomendaciones</div><h2>Recomendaciones</h2><p>${h.soloModelo?"Las del Modelo: OW con mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo; UW, lo opuesto. Se actualizan solas cada sábado. Cuánto le ganan o pierden al S&amp;P 500 desde que entraron":"Cuánto le ganan o pierden al S&amp;P 500 desde la fecha en que las elegiste"}</p></div></div>
     <div class="ideas">${ideas.map(card).join("")}</div>
     <div class="resu"><span>Promedio OW: <b class="${cls(ow)}">${pct(ow)}</b> contra el S&amp;P</span><span>Promedio UW: <b class="${cls(uw)}">${pct(uw)}</b> a favor</span><span>Las recién cargadas cuentan desde el cierre de su fecha.</span></div>
-    ${(h.modelo||[]).length?(()=>{ const mo = [...h.modelo].sort((a,b)=>(a.tipo===b.tipo?0:a.tipo==="OW"?-1:1) || ((hyFavor(b)??-9)-(hyFavor(a)??-9)));
+    ${(h.modelo||[]).length && !h.soloModelo?(()=>{ const mo = [...h.modelo].sort((a,b)=>(a.tipo===b.tipo?0:a.tipo==="OW"?-1:1) || ((hyFavor(b)??-9)-(hyFavor(a)??-9)));
       const pm_ = t => { const v = mo.filter(x=>x.tipo===t && !x.nueva && hyFavor(x)!=null).map(hyFavor); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
       return `<h3 style="margin:22px 0 4px">Modelo: la regla automática</h3><p class="mut small" style="margin:0 0 12px">OW: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo. UW: lo opuesto. Se actualiza solo cada sábado; la regla completa y la comparación con tus ideas están en la pestaña Seguimiento.</p>
       <div class="ideas">${mo.map(card).join("")}</div>
