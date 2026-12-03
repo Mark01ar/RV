@@ -592,6 +592,16 @@ def main():
     except Exception as e:
         log("previo", e)
     try:
+        mp = D / "modelo.csv"
+        if mp.exists():
+            mo = pd.read_csv(mp, dtype=str).fillna("")
+            mo = mo[mo["hasta"].str.strip() == ""]
+            de_byma = {u.get("byma"): t for t, u in uni.items()}
+            mo = pd.DataFrame({"ticker": [de_byma.get(b, b) for b in mo["ticker"]], "tipo": mo["tipo"], "desde": mo["desde"], "comentario": ""})
+            out["modelo"] = ideas_calc(mo, px, uni, fichas, prox)
+    except Exception as e:
+        log("modelo", e)
+    try:
         out["balances"] = balances(fichas, prox, uni, ideas_tk, px)
     except Exception as e:
         log("balances", e)
