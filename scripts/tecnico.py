@@ -72,6 +72,19 @@ def leer_csv():
     return filas
 
 
+ETFS = ["SPY", "QQQ", "XLK", "SMH", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC", "MCHI", "IBIT"]
+
+
+def debajo(c, e):
+    b = (c < e).values[::-1]
+    n = 0
+    for x in b:
+        if not x:
+            break
+        n += 1
+    return n
+
+
 def universo(ideas):
     tks = []
     for nombre in ("datos.json", "empresas.json"):
@@ -82,6 +95,7 @@ def universo(ideas):
         lista = j.get("tickers") or j.get("empresas") or []
         tks += [x.get("ticker") for x in lista if x.get("ticker")]
     tks += [x["ticker"] for x in ideas]
+    tks += ETFS
     return sorted(set(tks))
 
 
@@ -224,10 +238,12 @@ def indicadores(c, h, l, v):
         niv[k] = {"max": r(mx, 4), "min": r(mn, 4), "a_max": r(p / mx - 1), "a_min": r(p / mn - 1)}
     o["niveles"] = niv
     emas = {}
-    for n in (10, 20, 50, 100):
+    for n in (10, 20, 50, 100, 200):
         if len(c) < n + 10:
             continue
         e = c.ewm(span=n, adjust=False).mean()
+        if n in (50, 200):
+            o[f"bajo_ema{n}"] = debajo(c, e)
         pend = float(e.iloc[-1] / e.iloc[-6] - 1)
         emas[str(n)] = {"v": r(e.iloc[-1], 4), "d": r(p / e.iloc[-1] - 1), "pend": r(pend),
                         "est": 1 if pend > 0.002 else -1 if pend < -0.002 else 0}
