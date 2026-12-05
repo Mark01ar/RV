@@ -692,8 +692,8 @@
   "industria": null,
   "pais": null,
   "moneda": "USD",
-  "mcap": 32715614208,
-  "fecha": "2026-11-28"
+  "mcap": 28735895552,
+  "fecha": "2026-12-05"
  },
  "FSLR": {
   "sector": "Technology",
@@ -1405,7 +1405,7 @@
   "pais": null,
   "moneda": null,
   "mcap": null,
-  "fecha": "2026-11-28"
+  "fecha": "2026-12-05"
  },
  "ORCL": {
   "sector": "Technology",
@@ -1477,7 +1477,7 @@
   "pais": null,
   "moneda": null,
   "mcap": null,
-  "fecha": "2026-11-28"
+  "fecha": "2026-12-05"
  },
  "PEP": {
   "sector": "Consumer Defensive",
