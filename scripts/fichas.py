@@ -601,6 +601,14 @@ def es_banco(info):
     return info.get("sector") == "Financial Services" and any(x in ind for x in ["bank", "capital markets", "insurance", "credit services"]) and "credit services" not in ind
 
 
+def esp_ajustada(esp, ventas, pe, pe_fwd, tipo):
+    if tipo == "inmobiliaria":
+        return None, "inmobiliaria"
+    if esp is not None and ventas is not None and pe and pe_fwd and esp < -0.05 and ventas > 0.08 and 0 < pe < pe_fwd / 1.1:
+        return ventas, "no_recurrente"
+    return esp, None
+
+
 def notas_absolutas(ficha):
     an = [x for x in ficha.get("anual", []) if x.get("ventas")]
     if not an:
@@ -852,8 +860,11 @@ def main():
                 ficha["notas_abs"] = notas_absolutas(ficha)
                 e["proximo_balance"] = ana.get("proximo_balance")
                 e["crec_eps_1y"] = ana.get("crec_eps_1y")
+                e["crec_ventas_1y"] = ana.get("crec_ventas_1y")
+                e["crec_eps_aj"], e["base_distorsionada"] = esp_ajustada(ana.get("crec_eps_1y"), ana.get("crec_ventas_1y"), val.get("pe"), val.get("pe_fwd"), tipo)
+                ana["crec_eps_aj"], ana["base_distorsionada"] = e["crec_eps_aj"], e["base_distorsionada"]
                 e["px_val"] = precio
-                e["rev90"] = ana.get("rev_0y_90")
+                e["rev90"] = ana.get("rev_+1y_90") if e["base_distorsionada"] == "no_recurrente" and ana.get("rev_+1y_90") is not None else ana.get("rev_0y_90")
                 e["sorpresa_media"] = media([z["sorpresa"] for z in ana.get("sorpresas", [])])
                 e["arriba_abajo"] = ((ana.get("suben_30d") or 0) - (ana.get("bajan_30d") or 0)) / max((ana.get("suben_30d") or 0) + (ana.get("bajan_30d") or 0), 1)
                 e["notas_abs"] = {k_: v for k_, v in ficha["notas_abs"].items() if k_ != "detalle"}
@@ -866,7 +877,7 @@ def main():
             try:
                 fv = json.loads((OUT / f"{t}.json").read_text())
                 e["notas_abs"] = {c: (fv.get("notas") or {}).get(c) for c in ["calidad", "solidez", "crecimiento"]}
-                for c in ["proximo_balance", "rev90", "sorpresa_media", "arriba_abajo", "crec_eps_1y", "px_val"]:
+                for c in ["proximo_balance", "rev90", "sorpresa_media", "arriba_abajo", "crec_eps_1y", "crec_ventas_1y", "crec_eps_aj", "base_distorsionada", "px_val"]:
                     e[c] = (previo.get(t) or {}).get(c)
                 e["proximo_balance"] = e["proximo_balance"] or (fv.get("analistas") or {}).get("proximo_balance")
                 e["riesgo"] = riesgo(fv)
@@ -983,6 +994,10 @@ def salida(lista, fichas, ccl):
     pef = V["pe_fwd"].where(V["pe_fwd"] > 0)
     exg = (pef * (1.08 - dy) ** 5 / 20) ** 0.25 - 1
     esp = pd.to_numeric(L.get("crec_eps_1y"), errors="coerce") if "crec_eps_1y" in L else pd.Series(np.nan, index=L.index)
+    if "base_distorsionada" in L:
+        aj = pd.to_numeric(L.get("crec_eps_aj"), errors="coerce")
+        bd = L["base_distorsionada"]
+        esp = esp.where(bd.isna(), aj)
     pico = pd.Series({t_: bool((ciclo.get(t_) or {}).get("estado") == "pico") for t_ in L.index})
     gap = (exg - esp).where((esp <= 1.5) & (pef <= 80) & ~pico.reindex(L.index).fillna(False).astype(bool) & (V["tipo"] != "cripto"))
     vara_r = (-gap).rank(pct=True)
