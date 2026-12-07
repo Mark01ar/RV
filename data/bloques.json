@@ -110,7 +110,8 @@
      "QCOM": "Chips para celulares (sobre todo Android de gama alta, y hasta ahora módems para Apple, que los está reemplazando con diseño propio) y cobro de licencias de patentes. Busca diversificarse en autos y PC. Es la más barata del bloque porque crece poco.",
      "MRVL": "Chips a medida para la nube (Amazon, entre otros) y chips de conectividad óptica para centros de datos. Muy sensible a lo que decidan pocos clientes: cuando un contrato cambia, la acción se mueve fuerte.",
      "ALAB": "Empresa chica que hace los chips de conectividad dentro de los servidores de IA, para que procesadores y memoria se comuniquen. Salió a la bolsa en 2024: tiene pocos años de historia y su precio descuenta mucho crecimiento.",
-     "INTC": "Diseña y fabrica. Perdió terreno frente a AMD en servidores y PC y frente a Nvidia en IA, y está invirtiendo fuerte para volver a competir en fabricación. En 2025 el gobierno de EE.UU. tomó cerca del 10% de la empresa y Nvidia invirtió US$ 5.000 millones. Pierde plata: no tiene P/E de los últimos 12 meses, y el esperado depende de que el plan funcione."
+     "INTC": "Diseña y fabrica. Perdió terreno frente a AMD en servidores y PC y frente a Nvidia en IA, y está invirtiendo fuerte para volver a competir en fabricación. En 2025 el gobierno de EE.UU. tomó cerca del 10% de la empresa y Nvidia invirtió US$ 5.000 millones. Pierde plata: no tiene P/E de los últimos 12 meses, y el esperado depende de que el plan funcione.",
+     "ARM": "Diseña la arquitectura de procesadores que usan casi todos los celulares y cada vez más servidores y PCs. No fabrica ni vende chips: cobra licencias y una regalía por cada chip que usa su diseño. SoftBank tiene cerca del 90% de la empresa, por eso flota poco y la acción se mueve fuerte."
     }
    },
    "motores_nota": "No hay un dato gratis de inversión en IA, que sería el motor real."
