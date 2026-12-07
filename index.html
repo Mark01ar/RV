@@ -1873,7 +1873,10 @@ const TIER = [["Nota 7 o más y tendencia firme","Viento a favor","#3d7cf5","Tie
   ["Entre 6 y 7, o 7 con tendencia floja","En carrera","#00b82b","Bien en general, con algún punto flojo. Antes de entrar conviene mirar cuál es."],
   ["Entre 5 y 6","Sin rumbo claro","#d9a800","Tienen cosas a favor y en contra. Para entrar hace falta una razón puntual, como precio barato o un catalizador."],
   ["Menos de 5","Viento en contra","#e5534b","Tendencia floja, estimaciones que bajan o números débiles. Hoy el mercado no las premia. De acá salen los UW."],
-  ["Sin nota","Sin nota","#8a94b8",""]];
+  ["Sin nota","Sin nota","#8a94b8","Les falta información para calcular una nota justa: cotizan hace poco o todavía no tienen balances comparables."]];
+const FALTA_TXT = {tendencia:"cotiza hace poco: sin historia de precio suficiente", analistas:"sin cobertura de analistas", calidad:"sin balances suficientes", solidez:"sin balances suficientes", crecimiento:"sin balances ni estimaciones suficientes"};
+const faltaTxt = x => [...new Set((x?.notas?.faltan||[]).filter(k=>k!=="valuacion").map(k=>FALTA_TXT[k]).filter(Boolean))].join("; ");
+const dudosoB = x => x?.dato_dudoso ? ` <i class="xw" title="Los múltiplos que informa la fuente no son coherentes (por ejemplo, un P/E menor a 1): no se usan para la valuación. Revisar el precio y la capitalización.">⚠</i>` : "";
 const SUBN = [["calidad","Calidad"],["solidez","Solidez"],["crecimiento","Crecim."],["valuacion","Valuac."],["tendencia","Tendencia"],["analistas","Analistas"]];
 const mini = v => sofa(v, "smini");
 async function lista(m){
@@ -1913,7 +1916,7 @@ async function lista(m){
     case "": return `<td><input type="checkbox" class="cmpk" data-c="${esc(x.ticker)}" ${CMP.includes(x.ticker)?"checked":""}></td>`;
     case "rank": return `<td class="rk">${RK[x.ticker]??"—"}</td>`;
     case "byma": return `<td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td>`;
-    case "nombre": return `<td class="nm l ln">${esc(x.nombre)}<small class="bq">${esc(BQDE(x.byma)?.nombre||"")}</small></td>`;
+    case "nombre": return `<td class="nm l ln">${esc(x.nombre)}${dudosoB(x)}<small class="bq">${esc(BQDE(x.byma)?.nombre||"")}${x.notas?.general==null&&faltaTxt(x)?` · <span style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</span>`:""}</small></td>`;
     case "general": return `<td>${chip(x.notas?.general)}</td>`;
     case "delta": return `<td>${flecha(x)}</td>`;
     case "modelo": return `<td>${modB(x)||'<span class="mut">—</span>'}</td>`;
@@ -1934,7 +1937,7 @@ async function lista(m){
     return movil ? `<div class="ltier" data-tf="${t}" style="--tc:${T[2]}">${tit}<p>${T[3]}</p>${dat}</div>` : `<tr class="ltier" data-tf="${t}" style="--tc:${T[2]}"><td colspan="${n}"><div class="lt-in">${tit}<p>${T[3]}</p>${dat}</div></td></tr>`; };
   const oculta = x => conTier && EST.lfold[tierX(x)];
   const tabla = movil
-    ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}${oculta(x)?"":`<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div></div>`}`).join("")}</div>`
+    ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}${oculta(x)?"":`<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${x.notas?.general==null&&faltaTxt(x)?`sin nota: ${esc(faltaTxt(x))}`:esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div></div>`}`).join("")}</div>`
     : `<div class="wrap lwrap"><table class="ltab${simple?" lsim":""}"><thead><tr>${cols.map(([k,t,c])=>k===""?"<th></th>":k==="fyf"?`<th class="l" data-tip="La subnota más alta y la más baja de las seis que arman la nota (calidad, solidez, crecimiento, valuación, tendencia y analistas).">${t}</th>`:th(k,t,c)).join("")}</tr></thead>
     <tbody>${rows2.map(x=>`${tierRow(x, cols.length)}${oculta(x)?"":`<tr data-e="${esc(x.ticker)}" style="cursor:pointer">${cols.map(([k])=>celda(x,k)).join("")}</tr>`}`).join("")}</tbody></table></div>`;
   const chipsQ = [["","Todas"],["top","Viento a favor"],["sube","Mejoraron en la semana"],["baja","Empeoraron en la semana"],["modelo","En el Modelo"]];
@@ -2297,6 +2300,8 @@ function verdicto(f, nt){
   const al = [];
   if (MN && ["Inflado","Alto"].includes(MN.t)) al.push(`margen ${MN.t.toLowerCase()} contra un año normal: puede ser un pico`);
   if (liq.startsWith("Baja") || liq.startsWith("Muy")) al.push(`liquidez ${liq.toLowerCase()} en BYMA`);
+  if (x.dato_dudoso) al.push("los múltiplos de la fuente no son coherentes: la valuación no los usa");
+  if (g==null && faltaTxt(x)) al.push(`sin nota: ${faltaTxt(x)}`);
   if (T && tierDe(g, nt.tendencia)===1 && g>=7) al.push(`la nota es alta, pero la tendencia del precio es floja (${nx(nt.tendencia)}): el mercado hoy no la premia`);
   return `<div class="vdx">${it.join("")}${al.length?`<div class="vda">⚠ ${al.join(" · ")}</div>`:""}</div>`;
 }

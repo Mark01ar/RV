@@ -647,6 +647,8 @@ def notas_absolutas(ficha):
                           "Ventas del último trimestre vs. año anterior": ult, "Aceleración de ventas": acel}
     pts = [(-0.10, 1), (0, 3), (0.05, 5), (0.10, 7), (0.20, 9), (0.30, 10)]
     eps_ = a.get("crec_eps_1y")
+    if eps_ is not None and eps_ > 1.5:
+        eps_ = None
     cre = media([lin(a.get("crec_ventas_1y"), pts), lin(eps_ if eps_ is None or eps_ <= 1 else 1, [(-0.10, 1), (0, 3), (0.08, 5), (0.15, 7), (0.25, 9), (0.40, 10)]),
                  lin(ult, pts), lin(acel, [(-0.15, 1.5), (-0.05, 3.5), (0, 5.5), (0.05, 7.5), (0.15, 10)])])
     return {"calidad": cal, "solidez": sol, "crecimiento": cre, "detalle": det}
@@ -910,6 +912,10 @@ def salida(lista, fichas, ccl):
     rk = lambda s_: s_.rank(pct=True)
     tend = (rk(L["mom12_1"]) + rk(L["vs_ma200"]) + rk(L["rel6m"])) / 3
     V = pd.DataFrame({t: x for t, x in L["val"].items()}).T.apply(pd.to_numeric, errors="coerce")
+    dudoso = (V["pe"].between(0, 1, inclusive="neither") | V["pe_fwd"].between(0, 1, inclusive="neither") | (V["fcf_yield"] > 0.5) | (V["ev_ebitda"].between(0, 1, inclusive="neither")))
+    for c_ in ["pe", "pe_fwd", "ev_ebitda", "fcf_yield", "ps", "pb"]:
+        if c_ in V:
+            V.loc[dudoso, c_] = np.nan
     V["ey"] = 1 / V["pe"].where(V["pe"] > 0)
     sin_dato = V["pe"].isna() & V["ev_ebitda"].isna() & V["fcf_yield"].isna()
     V.loc[sin_dato, "ey"] = 1 / V.loc[sin_dato, "pe_fwd"].where(V.loc[sin_dato, "pe_fwd"] > 0)
@@ -995,7 +1001,14 @@ def salida(lista, fichas, ccl):
         nt["negocio"] = media([nt["calidad"], nt["solidez"]])
         pes = {"tendencia": 30, "analistas": 20, "crecimiento": 15, "calidad": 15, "valuacion": 10, "solidez": 10}
         disp = {k_: nt[k_] for k_ in pes if nt.get(k_) is not None}
-        nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if len(disp) >= 3 else None
+        abs_ = sum(1 for k_ in ("calidad", "solidez", "crecimiento") if nt.get(k_) is not None)
+        faltan = [k_ for k_ in pes if nt.get(k_) is None and not (k_ == "valuacion" and d["tipo"] == "cripto")]
+        completa = nt.get("tendencia") is not None and nt.get("analistas") is not None and abs_ >= 2
+        nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if completa and len(disp) >= 3 else None
+        if faltan:
+            nt["faltan"] = faltan
+        if bool(dudoso.get(t, False)):
+            d["dato_dudoso"] = True
         d["notas"] = nt
         d["ciclo_val"] = ciclo.get(t)
         d["margen_hist"] = mhist.get(t)
