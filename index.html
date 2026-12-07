@@ -724,19 +724,19 @@ div.ltier .ts{white-space:normal}
   .vch{padding:5px 10px}.vch b{font-size:12.5px}
   .fh-kpis>div{padding:10px 12px!important}.fh-kpis b{font-size:20px!important}.fh-kpis small{font-size:11px!important}
 }
-.nwc{background:var(--panel);border:1px solid #3a4f9e;border-top:3px solid var(--accent);border-radius:14px;padding:14px 16px;margin:0 0 14px}
-.nwc h3{margin:0 0 8px;font-size:16px;color:var(--text)}.nwc h3 .mut{font-size:12px;font-weight:400}
-.nwc.vacio{border-color:var(--line);border-top-width:1px;padding:10px 16px}.nwc.vacio h3{font-size:14px;margin-bottom:2px}
-.nwi{display:grid;grid-template-columns:62px minmax(0,1fr) 78px;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);color:var(--text);text-decoration:none}
+.nwc{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:7px 12px;margin:0 0 12px}
+.nwh{display:flex;gap:6px;align-items:baseline;font-size:12.5px;margin-bottom:2px}.nwh b{color:var(--accent);font-size:13px}.nwh .mut{font-size:11.5px}
+.nwi{display:grid;grid-template-columns:78px minmax(0,1fr) 58px;gap:10px;align-items:baseline;padding:5px 2px;border-top:1px solid var(--line);color:var(--text);text-decoration:none}
 .nwi:hover{background:rgba(255,255,255,.03)}
-.nwf{font-weight:700;font-size:13px;color:var(--accent)}.nwf small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
-.nwt{font-size:14.5px;line-height:1.4;font-weight:600}.nwt small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
-.nwo{font-style:normal;font-size:10.5px;font-weight:800;color:#c3a6ff;border:1px solid #c3a6ff77;border-radius:4px;padding:0 4px;margin-right:6px}
-.nwm{text-align:right;font-weight:800;font-size:14px}.nwm small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}
+.nwf{font-weight:700;font-size:12px;color:var(--accent);white-space:nowrap}.nwf small{color:var(--muted);font-weight:400;font-size:11px}
+.nwt{font-size:13px;line-height:1.35;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nwt small{color:var(--muted);font-weight:400;font-size:11.5px}
+.nwo{font-style:normal;font-size:10px;font-weight:800;color:#c3a6ff;border:1px solid #c3a6ff77;border-radius:4px;padding:0 4px;margin-right:6px}
+.nwm{text-align:right;font-weight:800;font-size:12.5px}
+.nwb{background:none;border:0;color:var(--muted);font:600 12px var(--sans);cursor:pointer;padding:4px 2px 0}.nwb:hover{color:var(--accent)}
 .hsc{display:flex;flex-wrap:wrap;gap:10px 28px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:4px 0 14px;font-size:13px;color:#c3cbe0}
 .hsc>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.hsc small{flex-basis:100%;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .hsc i{font-style:normal;color:var(--muted)}
-@media (max-width:640px){.nwi{grid-template-columns:48px minmax(0,1fr) 58px;gap:8px}.nwt{font-size:13.5px}}
+@media (max-width:640px){.nwi{grid-template-columns:44px minmax(0,1fr) 50px;gap:8px}.nwf small{display:block}.nwt{white-space:normal;font-size:12.5px}}
 #gate{z-index:100}
 .mrb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--accent);border-radius:8px;font-size:13px;font-weight:800;color:var(--accent);background:#1a1a2e;letter-spacing:0;flex:none}
 #side{display:none}
@@ -2262,13 +2262,14 @@ function fichaCarga(){
 }
 function noticiasCard(f){
   fichaCarga();
-  if (HY===null) return `<div class="nwc"><h3>Lo último de ${esc(f.nombre)}</h3><p class="mut" style="margin:0">Cargando noticias…</p></div>`;
+  if (HY===null) return `<div class="nwc"><div class="nwh"><b>Noticias</b><span class="mut">· cargando…</span></div></div>`;
   const hoyS = new Date().toLocaleDateString("en-CA",{timeZone:HYZ});
-  const ns = (HY?.noticias||[]).filter(n=>n.tipo==="sec" ? (n.tickers||[])[0]===f.ticker : (n.tickers||[]).includes(f.ticker)).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,5);
-  if (!ns.length) return `<div class="nwc vacio"><h3>Lo último de ${esc(f.nombre)}</h3><p class="mut" style="margin:0">Sin noticias de ${esc(f.byma)} en los últimos días. El noticiero se actualiza 4 veces por día hábil.</p></div>`;
-  return `<div class="nwc"><h3>Lo último de ${esc(f.nombre)} <span class="mut">· noticias de los últimos días, traducidas</span></h3>${ns.map(n=>{ const d = hyDia(n.fecha), mv = n.mov?.[f.ticker];
-    return `<a class="nwi" href="${esc(n.url)}" target="_blank" rel="noopener"${n.titulo_en?` title="${esc(n.titulo_en)}"`:""}><span class="nwf">${d===hoyS?"Hoy":hyFecha(d)}<small>${hyHora(n.fecha)}</small></span><span class="nwt">${n.tipo==="sec"?'<em class="nwo">SEC</em>':""}${esc(n.titulo)}<small>${esc(n.fuentes?.[0]||"")}${n.n>1?` y ${n.n-1} más`:""}</small></span><span class="nwm ${mv==null?"mut":cls(mv)}" title="Cuánto se movió la acción en el día contra el S&P 500">${mv==null?"—":pct(mv)}<small>vs. S&amp;P</small></span></a>`; }).join("")}
-    <p class="mut small" style="margin:8px 0 0">A la derecha, cuánto se movió la acción ese día contra el S&amp;P: si casi no se movió, la noticia no le importó al mercado.</p></div>`;
+  const ns = (HY?.noticias||[]).filter(n=>n.tipo==="sec" ? (n.tickers||[])[0]===f.ticker : (n.tickers||[]).includes(f.ticker)).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,6);
+  if (!ns.length) return `<div class="nwc"><div class="nwh"><b>Noticias</b><span class="mut">· sin noticias de ${esc(f.byma)} en los últimos días</span></div></div>`;
+  const fila = n => { const d = hyDia(n.fecha), mv = n.mov?.[f.ticker];
+    return `<a class="nwi" href="${esc(n.url)}" target="_blank" rel="noopener"${n.titulo_en?` title="${esc(n.titulo_en)}"`:""}><span class="nwf">${d===hoyS?"Hoy":hyFecha(d)} <small>${hyHora(n.fecha)}</small></span><span class="nwt">${n.tipo==="sec"?'<em class="nwo">SEC</em>':""}${esc(n.titulo)} <small>· ${esc(n.fuentes?.[0]||"")}</small></span><span class="nwm ${mv==null?"mut":cls(mv)}" title="Cuánto se movió la acción ese día contra el S&P 500">${mv==null?"—":pct(mv)}</span></a>`; };
+  const ab = !!EST.nwab;
+  return `<div class="nwc"><div class="nwh"><b>Noticias</b><span class="mut">· movimiento del día contra el S&amp;P a la derecha</span></div>${ns.slice(0,2).map(fila).join("")}${ns.length>2?`${ab?ns.slice(2).map(fila).join(""):""}<button class="nwb" onclick="EST.nwab=!EST.nwab;render()">${ab?"Ver menos ▴":`Ver ${ns.length-2} más ▾`}</button>`:""}</div>`;
 }
 function historiaCard(f, nt){
   const H = SEG?.historia, ser = H?.notas?.[f.ticker] || [], hoy = general(nt);
