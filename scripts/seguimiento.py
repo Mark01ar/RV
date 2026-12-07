@@ -51,6 +51,16 @@ def guardar_nota(hoy, fhoy):
         d.to_csv(DATA / "snapshots" / f"nota_{fhoy:%Y-%m-%d}.csv", index=False)
 
 
+def nota_previa(ns):
+    E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))
+    f0 = pd.Timestamp(str(E.get("actualizado", ""))[:10] or None)
+    prev = [(f, d) for f, d in ns if pd.notna(f0) and f < f0]
+    if not prev:
+        return None
+    f, d = prev[-1]
+    return {"fecha": f.strftime("%Y-%m-%d"), "notas": {t: round(float(v), 1) for t, v in d["general"].items()}}
+
+
 def precios_hoy():
     t = json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))
     px = {k: v["precio"] for k, v in t["tickers"].items() if v.get("precio")}
@@ -185,7 +195,7 @@ def main():
     mod = modelo(hoy, fhoy)
     res = {"actualizado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "precios_al": fhoy.strftime("%Y-%m-%d"),
            "inicio": (ns if usa_lista else fs)[0][0].strftime("%Y-%m-%d") if (ns if usa_lista else fs) else None, "fotos": len(ns if usa_lista else fs),
-           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "modelo": mod, "ideas": ids}
+           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "modelo": mod, "ideas": ids, "nota_previa": nota_previa(ns)}
     SALIDA.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     a = rk.get("acumulado", {})
     print(f"fotos {len(fs)} | mejor 20% {a.get('1')} | peor 20% {a.get('5')} | SPY {a.get('spy')} | ideas {len(ids)}")
