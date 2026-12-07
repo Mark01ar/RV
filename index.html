@@ -664,6 +664,34 @@ tr.ltier td,tr.ltier:hover td{background:linear-gradient(90deg,color-mix(in srgb
 .lc-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.lc-r small{font-size:11.5px}
 div.ltier{border-left:4px solid var(--tc);border-radius:0 10px 10px 0;padding:9px 11px;margin-top:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 80%);cursor:pointer;display:flex;flex-direction:column;gap:4px}
 div.ltier .ts{white-space:normal}
+.cpick{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.cchips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cchip{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--cc);background:color-mix(in srgb,var(--cc) 12%,transparent);border-radius:999px;padding:5px 6px 5px 8px}
+.cchip .logo-s{width:20px;height:20px;margin:0}.cchip b{color:var(--cc);font-size:14px}
+.cchip button{background:none;border:0;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;padding:0 4px}.cchip button:hover{color:var(--text)}
+#cadd{flex:1;min-width:220px;max-width:360px;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:10px;font:14px var(--sans)}
+.lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:13px var(--sans)}
+.csug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.csug button{background:transparent;border:1px solid var(--line);color:#c3cbe0;font:600 12.5px var(--sans);padding:5px 11px;border-radius:999px;cursor:pointer}.csug button:hover{border-color:var(--accent);color:var(--accent)}
+.cver{background:linear-gradient(90deg,rgba(232,194,100,.12),transparent);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:12px 16px;margin-bottom:14px;font-size:14px;line-height:1.6}
+.cojo{color:var(--accent);font-size:13px;margin-top:2px}
+.cpk{font-size:10px;font-weight:700;color:#b49cf0;border:1px solid #b49cf077;border-radius:999px;padding:0 5px;cursor:help}
+.cgrid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:14px;align-items:start}
+.cgrid .card,.ctab{margin:0}
+.crad{width:100%;max-width:360px;display:block;margin:0 auto}
+.cch{width:100%;display:block}
+.cctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:6px}
+.seg2.sm button{padding:5px 12px;font-size:12px}
+.cref{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c3cbe0;cursor:pointer}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;margin-top:8px;align-items:center}
+.cleg i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}.cleg small{color:var(--muted)}
+.ctab{font-family:var(--sans);font-size:13.5px}
+.ctab th{position:static;cursor:pointer;text-align:center;border-bottom:3px solid var(--cc);background:var(--panel2);padding:10px 8px}
+.ctab th .logo-s{width:22px;height:22px;margin:0 6px 0 0;vertical-align:middle}.ctab th b{color:var(--cc);font-size:15px}.ctab th small{display:block;color:var(--muted);font-weight:400;font-size:11.5px;margin-top:2px}
+.ctab td{text-align:center;padding:8px}.ctab td.l{color:#c3cbe0;text-align:left}
+.ctab td.win{background:color-mix(in srgb,var(--cc) 16%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cc) 60%,transparent);font-weight:700}
+.ctab tr.csec td{background:transparent;color:var(--accent);font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;text-align:left;padding:14px 8px 6px;border-bottom:1px solid var(--line)}
+@media (max-width:1100px){.cgrid{grid-template-columns:1fr}}
 #gate{z-index:100}
 .mrb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--accent);border-radius:8px;font-size:13px;font-weight:800;color:var(--accent);background:#1a1a2e;letter-spacing:0;flex:none}
 #side{display:none}
@@ -784,6 +812,7 @@ const HASH = "3a892eea646c4e4fc44df3a264545ce2e51f4bdc752cbd996dae588e5c839602";
 const TABS = [
   {id:"hoy", t:"Hoy", ok:true},
   {id:"lista", t:"Ranking", ok:true},
+  {id:"comparar", t:"Comparador", ok:true},
   {id:"tecnico", t:"Técnico", ok:true},
   {id:"expect", t:"Expectativas", ok:true},
   {id:"seguimiento", t:"Seguimiento", ok:true},
@@ -905,7 +934,7 @@ function kpis(){
 
 const AREAS = [
   {t:"Hoy", s:[["hoy:mercado","Mercado"],["hoy:noticias","Noticias"],["hoy:clientes","Clientes y agenda"],["hoy:recos","Recomendaciones"]]},
-  {t:"Qué comprar", s:[["lista","Ranking"],["expect","Expectativas"]]},
+  {t:"Qué comprar", s:[["lista","Ranking"],["comparar","Comparador"],["expect","Expectativas"]]},
   {t:"Empresas", s:[["empresas","Bloques y fichas"]]},
   {t:"Mercado", s:[["macro","Macro"],["tecnico","Técnico"],["factores","Factores"]]},
   {t:"Seguimiento", s:[["seguimiento","Seguimiento"]]}
@@ -1206,7 +1235,8 @@ function render(){
   if (tab==="tecnico"){ if (EST.sel) return ficha(m, EST.sel); return tecnicoTab(m); }
   if (tab==="seguimiento"){ if (EST.sel) return ficha(m, EST.sel); return seguimientoTab(m); }
   if (tab==="expect"){ if (EST.sel) return ficha(m, EST.sel); return expectTab(m); }
-  if (tab==="lista"){ if (EST.vista==="cmp" && CMP.length) return comparador(m); if (EST.sel) return ficha(m, EST.sel); return lista(m); }
+  if (tab==="comparar") return comparador(m);
+  if (tab==="lista"){ if (EST.vista==="cmp" && CMP.length) return irCmp(); if (EST.sel) return ficha(m, EST.sel); return lista(m); }
   return empresas(m);
 }
 
@@ -1898,7 +1928,7 @@ async function lista(m){
   m.querySelectorAll("th[data-s]").forEach(h=>h.onclick=()=>{const k=h.dataset.s; if (EST.sort===k) EST.dir*=-1; else {EST.sort=k; EST.dir=["byma","nombre","bloque","mueve","liquidez","proximo_balance","perfil","rank","modelo"].includes(k)?1:-1; if (k==="rank"){ EST.sort="general"; EST.dir=-1; }} re();});
   m.querySelectorAll("tr[data-e]").forEach(r=>r.onclick=e=>{ if (e.target.classList.contains("cmpk")) return; EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render();});
   m.querySelectorAll(".cmpk").forEach(c=>c.onchange=()=>{ const t=c.dataset.c, i=CMP.indexOf(t); if (c.checked && i<0){ if (CMP.length>=4){ c.checked=false; return; } CMP.push(t); } else if (!c.checked && i>=0) CMP.splice(i,1); re(); });
-  const bc = m.querySelector("#ecmp"); if (bc) bc.onclick = ()=>{ EST.vista="cmp"; window.scrollTo(0,0); render(); };
+  const bc = m.querySelector("#ecmp"); if (bc) bc.onclick = irCmp;
   const bl = m.querySelector("#elim"); if (bl) bl.onclick = ()=>{ CMP.length=0; re(); };
 }
 function factoresMes(){
@@ -1998,7 +2028,7 @@ async function bloquePag(m, id){
   ${sec("Empresa por empresa","",fil.map(r=>`<div class="bemp"><div class="tk">${logoImg(r.x.byma,"logo-s")}${esc(r.x.nombre)}</div><p>${esc(L.empresas[r.x.byma]||"")}</p></div>`).join("")+`<p class="mut small">Textos de contexto escritos para el sitio; los datos se actualizan solos cada semana. Es historia, no predicción.</p>`)}`
    :`<div class="aviso">La lectura de este bloque todavía no está armada.</div>`}`;
   m.querySelector("#bv").onclick = ()=>{EST.bloque=null; window.scrollTo(0,0); render();};
-  m.querySelector("#bcmp").onclick = ()=>{CMP.splice(0,CMP.length,...fil.slice(0,4).map(r=>r.x.ticker)); EST.vista="cmp"; window.scrollTo(0,0); render();};
+  m.querySelector("#bcmp").onclick = ()=>{CMP.splice(0,CMP.length,...fil.slice(0,4).map(r=>r.x.ticker)); irCmp();};
   m.querySelectorAll("[data-e]").forEach(r=>r.onclick=()=>{EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render();});
   m.querySelectorAll("[data-em]").forEach(r=>r.onclick=()=>{EST.sel=r.dataset.em; EST.ftab="sensib"; window.scrollTo(0,0); render();});
 }
@@ -2015,7 +2045,7 @@ function panelNicho(f){
 }
 function empresas(m){
   if (!E){ m.innerHTML = `<div class="soon"><h2>Empresas</h2>Todavía no hay datos. Se generan con la próxima actualización.</div>`; return; }
-  if (EST.vista==="cmp" && CMP.length) return comparador(m);
+  if (EST.vista==="cmp" && CMP.length) return irCmp();
   if (EST.sel) return ficha(m, EST.sel);
   if (BQ && EST.bloque) return bloquePag(m, EST.bloque);
   return portada(m);
@@ -2360,47 +2390,134 @@ function panelVigilar(f){
 }
 
 const CMP = [];
+const CMPC = ["#e8c264","#6ea8ff","#45c27c","#c58cff"];
+const ETFSEC = {"Technology":"XLK","Financial Services":"XLF","Energy":"XLE","Consumer Cyclical":"XLY","Consumer Defensive":"XLP","Healthcare":"XLV","Industrials":"XLI","Basic Materials":"XLB","Utilities":"XLU","Real Estate":"XLRE","Communication Services":"XLC"};
+function irCmp(){ tab="comparar"; EST.sel=null; EST.vista=null; navegar(); window.scrollTo(0,0); render(); }
+function cmpRadar(fs){
+  const R = 108, cx = 150, cy = 140, ax = SUBN.map(([k,t],i)=>{ const a = -Math.PI/2 + i*2*Math.PI/SUBN.length; return {k, t, x:Math.cos(a), y:Math.sin(a)}; });
+  const P = (a, v) => [cx + a.x*R*v/10, cy + a.y*R*v/10];
+  const grid = [2.5,5,7.5,10].map(v=>`<polygon points="${ax.map(a=>P(a,v).join(",")).join(" ")}" fill="none" stroke="var(--line)" stroke-width="${v===10?1.2:.8}"/>`).join("");
+  const rays = ax.map(a=>`<line x1="${cx}" y1="${cy}" x2="${P(a,10)[0]}" y2="${P(a,10)[1]}" stroke="var(--line)"/>`).join("");
+  const lab = ax.map(a=>{ const [x,y] = P(a,12.2); return `<text x="${x}" y="${y+4}" text-anchor="${Math.abs(a.x)<.2?"middle":a.x>0?"start":"end"}" font-size="12" fill="#c3cbe0">${a.t}</text>`; }).join("");
+  const pol = fs.map((f,j)=>`<polygon points="${ax.map(a=>P(a, f.notas?.[a.k] ?? 0).join(",")).join(" ")}" fill="${CMPC[j]}" fill-opacity=".07" stroke="${CMPC[j]}" stroke-width="2.2"/>${ax.map(a=>{ const [x,y] = P(a, f.notas?.[a.k] ?? 0); return `<circle cx="${x}" cy="${y}" r="3" fill="${CMPC[j]}"/>`; }).join("")}`).join("");
+  return `<svg viewBox="-48 0 396 285" class="crad">${grid}${rays}${pol}${lab}</svg>`;
+}
+function cmpChart(fs){
+  const per = EST.cper||"1y", n = {"1y":52,"3y":156,"5y":9999}[per], ref = EST.cref || {spy:true, etf:false};
+  const ok = fs.filter(f=>f.precio_bloque?.serie?.p?.length>10); if (!ok.length) return `<p class="mut">Sin precios.</p>`;
+  const len = Math.min(...ok.map(f=>f.precio_bloque.serie.p.length)), i0 = Math.max(0, len-n);
+  const cut = a => a.slice(-len).slice(i0), b100 = a => { const k = a.findIndex(x=>x); return a.map(x=>x&&a[k]?x/a[k]*100:null); };
+  const dd = v => { let pk = -1e9, m = 0; v.forEach(x=>{ if (x==null) return; pk = Math.max(pk,x); m = Math.min(m, x/pk-1); }); return m; };
+  const ser = ok.map(f=>({c:CMPC[fs.indexOf(f)], t:f.byma, v:b100(cut(f.precio_bloque.serie.p)), w:2.4}));
+  const s0 = ok[0].precio_bloque.serie;
+  if (ref.spy) ser.push({c:"#9aa3c4", t:"S&P 500", v:b100(cut(s0.spy)), w:1.6, d:"5 4"});
+  const etfs = [...new Set(ok.map(f=>ETFSEC[f.sector_en]).filter(Boolean))];
+  if (ref.etf && etfs.length===1 && s0.etf) ser.push({c:"#f0a04b", t:etfs[0]+" (su sector)", v:b100(cut(s0.etf)), w:1.6, d:"2 3"});
+  const all = ser.flatMap(s=>s.v).filter(x=>x!=null), lo = Math.min(...all), hi = Math.max(...all), W = 900, H = 300, pl = 42, pr = 70;
+  const X = i => pl + i/(ser[0].v.length-1)*(W-pl-pr), Y = z => 10 + (hi-z)/(hi-lo||1)*(H-36);
+  const fd = cut(s0.f), tk = [0, Math.floor(fd.length/3), Math.floor(fd.length*2/3), fd.length-1];
+  const lines = ser.map(s=>`<path d="${s.v.map((z,i)=>z==null?"":(i&&s.v[i-1]!=null?"L":"M")+X(i).toFixed(1)+" "+Y(z).toFixed(1)).join("")}" fill="none" stroke="${s.c}" stroke-width="${s.w}"${s.d?` stroke-dasharray="${s.d}"`:""}/>`).join("");
+  const ends = ser.map(s=>{ const z = s.v[s.v.length-1]; return z==null?"":`<text x="${W-pr+6}" y="${Y(z)+4}" fill="${s.c}" font-size="12" font-weight="700">${pct(z/100-1,0)}</text>`; }).join("");
+  const svg = `<svg viewBox="0 0 ${W} ${H}" class="cch">${[lo,(lo+hi)/2,hi].map(z=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(z)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${z.toFixed(0)}</text>`).join("")}
+    <line x1="${pl}" x2="${W-pr}" y1="${Y(100)}" y2="${Y(100)}" stroke="#3a4a86" stroke-dasharray="3 3"/>${lines}${ends}
+    ${tk.map((i,j)=>`<text x="${X(i)}" y="${H-6}" text-anchor="${["start","middle","middle","end"][j]}" font-size="11" fill="var(--muted)">${hyFecha(fd[i]).replace(" ", " ")} ${fd[i].slice(2,4)}</text>`).join("")}</svg>`;
+  const leg = ser.map(s=>`<span><i style="background:${s.c}${s.d?";opacity:.7":""}"></i>${esc(s.t)} <b class="${cls(s.v[s.v.length-1]/100-1)}">${pct(s.v[s.v.length-1]/100-1,0)}</b> <small>peor caída ${pct(dd(s.v),0)}</small></span>`).join("");
+  const ctl = `<span class="seg2 sm">${[["1y","1 año"],["3y","3 años"],["5y","5 años"]].map(([k,t])=>`<button data-per="${k}" class="${per===k?"on":""}">${t}</button>`).join("")}</span>
+    <label class="cref"><input type="checkbox" data-cref="spy" ${ref.spy?"checked":""}> S&amp;P 500</label>
+    ${etfs.length===1?`<label class="cref"><input type="checkbox" data-cref="etf" ${ref.etf?"checked":""}> ETF de su sector (${etfs[0]})</label>`:`<span class="mut" style="font-size:12px">ETF de sector: solo si son del mismo sector</span>`}`;
+  return `<div class="cctl">${ctl}</div>${svg}<div class="cleg">${leg}</div>`;
+}
 async function comparador(m){
-  for (const t of CMP) if (!FCACHE[t]){ try{ const r = await fetch(`data/fichas/${encodeURIComponent(t)}.json?v=${Date.now()}`); FCACHE[t] = r.ok ? await r.json() : {sin:true}; }catch(e){ FCACHE[t]={sin:true}; } }
-  const fs = CMP.map(t=>FCACHE[t]).filter(f=>f && !f.sin);
-  const cols = ["var(--accent)","var(--blue)","var(--pos)","#c58cff"];
-  const n = {"1y":52,"3y":156,"5y":9999}[EST.per];
-  const base = fs[0]?.precio_bloque?.serie;
-  let chart = "";
-  if (base){
-    const len = Math.min(...fs.map(f=>f.precio_bloque.serie.p.length)), i0 = Math.max(0,len-n);
-    const ser = fs.map((f,j)=>{ const p = f.precio_bloque.serie.p.slice(-len).slice(i0); return {c:cols[j], t:f.byma, v:p.map(x=>x/p[0]*100)}; });
-    const all = ser.flatMap(s=>s.v), lo=Math.min(...all), hi=Math.max(...all), W=1240, H=260, pl=44;
-    const X = i => pl + i/(ser[0].v.length-1)*(W-pl-10), Y = z => 8 + (hi-z)/(hi-lo||1)*(H-30);
-    const fsd = base.f.slice(-len).slice(i0);
-    chart = `<svg viewBox="0 0 ${W} ${H}" class="chart">${[lo,(lo+hi)/2,hi].map(z=>`<line x1="${pl}" x2="${W-10}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(z)+4}" text-anchor="end">${z.toFixed(0)}</text>`).join("")}
-      ${ser.map(s=>`<path d="${s.v.map((z,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(z).toFixed(1)).join("")}" fill="none" stroke="${s.c}" stroke-width="2"/>`).join("")}
-      ${[0,Math.floor(fsd.length/2),fsd.length-1].map((i,j)=>`<text x="${X(i)}" y="${H-6}" text-anchor="${["start","middle","end"][j]}">${fsd[i].slice(0,7)}</text>`).join("")}</svg>
-      <div class="leg">${ser.map(s=>`<span style="color:${s.c}">■ ${esc(s.t)} ${pct(s.v[s.v.length-1]/100-1,0)}</span>`).join("")}<span class="mut">· base 100</span></div>`;
+  if (!E){ m.innerHTML = `<p class="mut">Cargando…</p>`; return; }
+  if (MCSV===undefined){ MCSV = null; fetch("data/modelo.csv?v="+Date.now()).then(r=>r.ok?r.text():"").catch(()=>"").then(t=>{ MCSV = csvFilas(t); if (tab==="comparar") comparador(m); }); }
+  const EM = {}; E.empresas.forEach(x=>EM[x.ticker]=x);
+  for (let k=CMP.length-1;k>=0;k--) if (!EM[CMP[k]]) CMP.splice(k,1);
+  if (CMP.some(t=>!FCACHE[t])){ m.innerHTML = `<p class="mut">Cargando…</p>`; await cargarFichas(CMP); }
+  const MOD = {}; (Array.isArray(MCSV)?MCSV:[]).filter(r=>!r.hasta).forEach(r=>MOD[r.ticker]=r.tipo);
+  const xs = CMP.map(t=>EM[t]), fs = CMP.map(t=>{ const f = FCACHE[t]; return f && !f.sin ? {...f, ...EM[t], notas:EM[t].notas||f.notas} : {...EM[t], sin:true}; });
+  const has = t => EM[t] ? t : null;
+  const SUG = [["Modelo OW", (Array.isArray(MCSV)?MCSV:[]).filter(r=>!r.hasta&&r.tipo==="OW").map(r=>tkDe(r.ticker))],["Big tech",["MSFT","AAPL","GOOGL","AMZN"]],["Chips de IA",["NVDA","AMD","AVGO","TSM"]],["Pagos",["V","MA","PYPL","AXP"]],["Petroleras",["XOM","CVX","SHEL","PBR"]],["Farma",["LLY","JNJ","ABBV","NVO"]]]
+    .map(([t,a])=>[t, a.map(has).filter(Boolean).slice(0,4)]).filter(([,a])=>a.length>=2);
+  const bqP = xs[0] ? BQDE(xs[0].byma) : null;
+  const pares = bqP ? bqP.empresas.map(tkDe).filter(t=>EM[t] && !CMP.includes(t)).sort((a,b)=>(EM[b].notas?.general??0)-(EM[a].notas?.general??0)) : [];
+  const pick = `<div class="cpick">
+    <div class="cchips">${CMP.map((t,j)=>`<span class="cchip" style="--cc:${CMPC[j]}">${logoImg(EM[t].byma,"logo-s")}<b>${esc(EM[t].byma)}</b><button data-crm="${esc(t)}" title="Sacar">×</button></span>`).join("")}
+    ${CMP.length<4?`<input id="cadd" list="cdl" placeholder="${CMP.length?"Sumar otra (ticker o nombre)":"Escribí un ticker o nombre (hasta 4)"}" autocomplete="off"><datalist id="cdl">${E.empresas.filter(x=>!CMP.includes(x.ticker)).map(x=>`<option value="${esc(x.byma)} · ${esc(x.nombre)}">`).join("")}</datalist>`:""}
+    ${CMP.length?`<button class="lnk" id="cclr">Limpiar</button>`:""}</div>
+    <div class="csug">${CMP.length && CMP.length<4 && pares.length?`<button data-cset="${esc([...CMP, ...pares.slice(0,4-CMP.length)].join(","))}">+ Pares de ${esc(bqP.nombre)}</button>`:""}${SUG.map(([t,a])=>`<button data-cset="${esc(a.join(","))}">${t}</button>`).join("")}</div></div>`;
+  if (fs.length<2){
+    m.innerHTML = `<div class="lhead"><div><h2>Comparador</h2><p>Elegí entre 2 y 4 empresas para verlas lado a lado: notas, precio, valuación y negocio, con la mejor de cada fila marcada.</p></div></div>${pick}
+      <div class="empty" style="margin-top:14px">${fs.length?"Sumá al menos una más para comparar.":"Empezá por un atajo o escribí un ticker."}</div>`;
+    return cmpEventos(m);
   }
-  const fila = (t, fn, fmt=z=>z) => `<tr><td class="l">${t}</td>${fs.map(f=>`<td>${fmt(fn(f))}</td>`).join("")}</tr>`;
   const u = f => (f.anual||[]).filter(x=>x.ventas!=null).slice(-1)[0]||{};
   const u3 = f => { const an=(f.anual||[]).filter(x=>x.ventas!=null); return an[an.length-4]; };
-  const pc0 = z => z==null||!isFinite(z) ? "—" : pct(z,0), xx = z => z==null ? "—" : nx(z)+"x";
-  m.innerHTML = `<button class="btn" id="cv">← Volver</button>
-    <section class="card"><h3>Comparador</h3>
-    <div class="seg">${[["1y","1 año"],["3y","3 años"],["5y","5 años"]].map(([p,t])=>`<button data-per="${p}" class="${EST.per===p?"on":""}">${t}</button>`).join("")}</div>
-    ${chart}</section>
-    <section class="card"><div class="wrap" style="max-height:none"><table><thead><tr><th class="l"></th>${fs.map((f,j)=>`<th style="color:${cols[j]}">${logoImg(f.byma,"logo-s")}${esc(f.byma)}</th>`).join("")}</tr></thead><tbody>
-    ${fila("Nota general", f=>chip(general(f.notas)))}${fila("Calidad", f=>chip(f.notas?.calidad))}${fila("Solidez", f=>chip(f.notas?.solidez))}${fila("Crecimiento", f=>chip(f.notas?.crecimiento))}
-    ${fila("Valuación", f=>chip(f.notas?.valuacion))}${fila("Tendencia", f=>chip(f.notas?.tendencia))}${fila("Analistas", f=>chip(f.notas?.analistas))}
-    ${fila("Tendencia del negocio", f=>analizar(f).tend)}
-    ${fila("Capitalización", f=>big(f.mcap))}${fila("12 meses", f=>f.precio_bloque?.r12m, z=>`<span class="${cls(z)}">${pc0(z)}</span>`)}
-    ${fila("P/E", f=>f.val?.pe, xx)}${fila("P/E esperado", f=>f.val?.pe_fwd, xx)}${fila("PEG", f=>f.val?.peg, z=>z==null?"—":nx(z,2))}${fila("EV/EBITDA", f=>f.val?.ev_ebitda, xx)}
-    ${fila("Flujo libre / precio", f=>f.val?.fcf_yield, pc0)}${fila("Devolución al accionista", f=>f.val?.rend_accionista, pc0)}
-    ${fila("Ventas, 3 años por año", f=>{const a=u(f),b=u3(f); return b&&b.ventas>0&&a.ventas>0?(a.ventas/b.ventas)**(1/3)-1:null;}, pc0)}
-    ${fila("Margen EBIT", f=>u(f).m_ebit, pc0)}${fila("Margen flujo libre", f=>u(f).m_fcf, pc0)}
-    ${fila("Deuda neta / EBITDA", f=>{const r=u(f); return f.tipo!=="banco"&&r.ebitda>0?((r.deuda||0)-(r.caja||0))/r.ebitda:null;}, z=>z==null?"—":z<0?"caja neta":nx(z)+"x")}
-    ${fila("Beta", f=>f.sensibilidades?.beta, z=>z==null?"—":nx(z,2))}${fila("Premio CEDEAR", f=>f.premio, z=>pct(z))}${fila("Liquidez", f=>esc(f.liquidez||"—"))}
-    ${fila("Próximo balance", f=>fch2(f.analistas?.proximo_balance))}
-    </tbody></table></div></section>`;
-  m.querySelector("#cv").onclick = ()=>{EST.vista=EST.bloque?null:"lista"; render();};
-  m.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{EST.per=b.dataset.per; comparador(m);});
+  const pb = f => f.precio_bloque||{};
+  const R = [
+    ["Resumen"],
+    ["Nota general", f=>f.notas?.general, "max", v=>chip(v)],
+    ["Tramo", f=>f.notas?.general, null, v=>v==null?"—":`<span class="ftier" style="--tc:${TIER[tierDe(v)][2]};margin:0">${TIER[tierDe(v)][1]}</span>`],
+    ["Modelo", f=>MOD[f.byma]||null, null, v=>v?`<span class="mdb ${v==="OW"?"ow":"uw"}">${v}</span>`:'<span class="mut">—</span>'],
+    ["Perfil", f=>f, null, f=>perfTag(f)],
+    ["Liquidez en BYMA", f=>f.liquidez, null, v=>v?`<span class="tag ${v.split(" ")[0]}">${esc(v)}</span>`:"—"],
+    ["Las seis notas"],
+    ...SUBN.map(([k,t])=>[NOTAS.find(z=>z[0]===k)?.[1]||t, f=>f.notas?.[k], "max", v=>chip(v)]),
+    ["Precio"],
+    ["12 meses", f=>pb(f).r12m, "max", v=>`<span class="${cls(v)}">${pct(v,0)}</span>`],
+    ["12 meses contra el S&amp;P", f=>pb(f).r12m!=null&&pb(f).r12m_spy!=null?pb(f).r12m-pb(f).r12m_spy:null, "max", v=>`<span class="${cls(v)}">${pct(v,0)}</span>`],
+    ["Distancia a la MA200", f=>f.vs_ma200 ?? pb(f).vs_ma200, null, v=>`<span class="${cls(v)}">${pct(v,0)}</span>`],
+    ["Peor caída en 5 años", f=>pb(f).caida_max_5y, "max", v=>pct(v,0)],
+    ["Volatilidad anual", f=>pb(f).vol1y, "min", v=>pct(v,0).replace("+","")],
+    ["Beta", f=>pb(f).beta ?? f.sensibilidades?.beta, null, v=>v==null?"—":nx(v,2)],
+    ["Valuación"],
+    ["P/E esperado", f=>peVivo(f), "minp", v=>v==null?"—":nx(v)+"x"],
+    ["Precio exige (por año)", f=>exige(peVivo(f), f.val?.div_yield), "minp", v=>pct(v,0)],
+    ["Analistas esperan (año próximo)", f=>f.crec_eps_1y, "max", v=>`<span class="${cls(v)}">${pct(v,0)}</span>`],
+    ["Lectura", f=>{ const g = exige(peVivo(f), f.val?.div_yield); return vara(g, f.crec_eps_1y, peVivo(f), enPico(f)); }, null, V=>V?`<span style="color:${V.c}">${esc(V.e||V.t||"")}</span>`:"—"],
+    ["EV/EBITDA", f=>f.val?.ev_ebitda>0?f.val.ev_ebitda:null, "min", v=>v==null?"—":nx(v)+"x"],
+    ["Flujo libre / precio", f=>f.val?.fcf_yield, "max", v=>pct(v,1).replace("+","")],
+    ["Devolución al accionista", f=>f.val?.rend_accionista, "max", v=>pct(v,1).replace("+","")],
+    ["Negocio"],
+    ["Ventas, crecimiento por año (3 años)", f=>{ const a=u(f), b=u3(f); return b&&b.ventas>0&&a.ventas>0?(a.ventas/b.ventas)**(1/3)-1:null; }, "max", v=>`<span class="${cls(v)}">${pct(v,0)}</span>`],
+    ["Margen operativo", f=>u(f).m_ebit, "max", v=>pct(v,0).replace("+","")],
+    ["Margen contra lo normal", f=>margenNivel(f.margen_hist), null, N=>N?`<span style="color:${N.c}">${esc(N.t)}</span>`:"—"],
+    ["Deuda neta / EBITDA", f=>{ const r=u(f); return f.tipo!=="banco"&&r.ebitda>0?((r.deuda||0)-(r.caja||0))/r.ebitda:null; }, "min", v=>v==null?"—":v<0?`<span class="pos">caja neta</span>`:nx(v)+"x"],
+    ["Capitalización", f=>f.mcap, null, v=>"US$ "+big(v)],
+    ["Próximo balance", f=>f.proximo_balance||f.analistas?.proximo_balance, null, v=>fch2(v)]
+  ];
+  const win = {};
+  const filas = R.map(r=>{
+    if (r.length===1) return `<tr class="csec"><td colspan="${fs.length+1}">${r[0]}</td></tr>`;
+    const [t, fn, dir, fmt] = r, vs = fs.map(f=>f.sin && !["Nota general","Tramo","Modelo","Perfil","Liquidez en BYMA"].includes(t) && !SUBN.some(([,s])=>t.startsWith(s.slice(0,5))) ? null : fn(f));
+    let bi = -1;
+    if (dir){ const ok = vs.map((v,i)=>[v,i]).filter(([v,i])=>v!=null&&isFinite(v)&&!(dir==="minp"&&enPico(fs[i]))); if (ok.length>=2){ ok.sort((a,b)=>dir==="max"?b[0]-a[0]:a[0]-b[0]); if (ok[0][0]!==ok[1][0]) bi = ok[0][1]; } }
+    if (bi>=0) (win[bi]=win[bi]||[]).push(t);
+    return `<tr><td class="l">${t}</td>${vs.map((v,i)=>`<td class="${i===bi?"win":""}" style="--cc:${CMPC[i]}">${v==null&&!["Perfil"].includes(t)?'<span class="mut">—</span>':fmt(v)}${dir==="minp"&&enPico(fs[i])&&v!=null?` <span class="cpk" title="Margen inflado o pico de ciclo: el P/E bajo puede ser una trampa, por eso no compite en esta fila">pico</span>`:""}</td>`).join("")}</tr>`;
+  }).join("");
+  const sub = SUBN.map(([k,t])=>NOTAS.find(z=>z[0]===k)?.[1]||t);
+  const lidera = fs.map((f,i)=>{ const w = (win[i]||[]).filter(t=>sub.includes(t)).map(t=>t.toLowerCase()); return w.length ? `<b style="color:${CMPC[i]}">${esc(f.byma)}</b> lidera en ${w.length>1?w.slice(0,-1).join(", ")+" y "+w.slice(-1):w[0]}` : `<b style="color:${CMPC[i]}">${esc(f.byma)}</b> no lidera en ninguna nota`; });
+  const best = (fn, dir) => { const v = fs.map((f,i)=>[fn(f),i]).filter(([x])=>x!=null); if (!v.length) return null; v.sort((a,b)=>dir==="max"?b[0]-a[0]:a[0]-b[0]); return v[0][1]; };
+  const bc = best(f=>pb(f).caida_max_5y,"max"), mxn = Math.max(...fs.map(f=>f.notas?.general??-1)), tops = fs.map((f,i)=>[f,i]).filter(([f])=>f.notas?.general===mxn);
+  const ojo = fs.map(f=>[(f.liquidez||"").startsWith("Baja")||(f.liquidez||"").startsWith("Muy")?`${f.byma} tiene liquidez ${f.liquidez.toLowerCase()} en BYMA`:"", tierDe(f.notas?.general)===3?`${f.byma} está en Viento en contra`:"", MOD[f.byma]==="UW"?`${f.byma} está en UW en el Modelo`:"", f.sin?`${f.byma} todavía no tiene ficha completa`:""]).flat().filter(Boolean);
+  m.innerHTML = `<div class="lhead"><div><h2>Comparador</h2><p>Hasta 4 empresas lado a lado. En cada fila se marca la mejor.</p></div></div>${pick}
+    <div class="cver"><div>${mxn>=0?`Mejor nota: ${tops.map(([f,i])=>`<b style="color:${CMPC[i]}">${esc(f.byma)}</b>`).join(" y ")} (${nx(mxn)})`:""}${bc!=null?` · la que menos cayó en 5 años: <b style="color:${CMPC[bc]}">${esc(fs[bc].byma)}</b> (${pct(pb(fs[bc]).caida_max_5y,0)})`:""}</div>
+      <div>${lidera.join(" · ")}.</div>${ojo.length?`<div class="cojo">Ojo: ${ojo.join(" · ")}.</div>`:""}</div>
+    <div class="cgrid"><section class="card"><h3>Las seis notas</h3>${cmpRadar(fs)}<div class="cleg">${fs.map((f,j)=>`<span><i style="background:${CMPC[j]}"></i>${esc(f.byma)} ${chip(f.notas?.general)}</span>`).join("")}</div></section>
+      <section class="card"><h3>Precio, base 100</h3>${cmpChart(fs.filter(f=>!f.sin))}</section></div>
+    <section class="card"><h3>Lado a lado</h3><div class="wrap" style="max-height:none"><table class="ctab"><thead><tr><th class="l"></th>${fs.map((f,j)=>`<th style="--cc:${CMPC[j]}" data-e="${esc(f.ticker)}">${logoImg(f.byma,"logo-s")}<b>${esc(f.byma)}</b><small>${esc(f.nombre||"")}</small></th>`).join("")}</tr></thead><tbody>${filas}</tbody></table></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Tocá el nombre de una empresa para abrir su ficha. La mejor de cada fila va resaltada con su color (si hay empate, ninguna); en Peor caída gana la que menos cayó y en Volatilidad, Deuda y P/E la más baja. Las que están en pico de ciclo o con margen inflado no compiten en P/E ni en Precio exige: ahí un número bajo puede ser una trampa.</p></section>`;
+  cmpEventos(m);
+}
+function cmpEventos(m){
+  const re = () => comparador(m);
+  const inp = m.querySelector("#cadd");
+  if (inp) inp.onchange = () => { const v = inp.value.split(" · ")[0].trim().toUpperCase(); const x = E.empresas.find(z=>z.byma.toUpperCase()===v || z.ticker.toUpperCase()===v) || E.empresas.find(z=>(z.nombre||"").toUpperCase().startsWith(inp.value.trim().toUpperCase())); if (x && !CMP.includes(x.ticker) && CMP.length<4){ CMP.push(x.ticker); re(); } };
+  m.querySelectorAll("[data-crm]").forEach(b=>b.onclick=()=>{ const i = CMP.indexOf(b.dataset.crm); if (i>=0) CMP.splice(i,1); re(); });
+  m.querySelectorAll("[data-cset]").forEach(b=>b.onclick=()=>{ CMP.splice(0,CMP.length,...b.dataset.cset.split(",").filter(Boolean).slice(0,4)); re(); });
+  const cl = m.querySelector("#cclr"); if (cl) cl.onclick = ()=>{ CMP.length=0; re(); };
+  m.querySelectorAll("[data-per]").forEach(b=>b.onclick=()=>{ EST.cper=b.dataset.per; re(); });
+  m.querySelectorAll("[data-cref]").forEach(c=>c.onchange=()=>{ EST.cref = {...(EST.cref||{spy:true,etf:false}), [c.dataset.cref]:c.checked}; re(); });
+  m.querySelectorAll("th[data-e]").forEach(h=>h.onclick=()=>{ EST.sel=h.dataset.e; EST.ftab="resumen"; tab="empresas"; navegar(); window.scrollTo(0,0); render(); });
 }
 
 let DESC = null, NARR = null, IDEAS = null;
