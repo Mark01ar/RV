@@ -182,6 +182,15 @@ def modelo(hoy, fhoy):
     return out
 
 
+def historia(ns):
+    if not ns:
+        return None
+    fechas = [f.strftime("%Y-%m-%d") for f, _ in ns]
+    tk = sorted(set().union(*[set(d.index) for _, d in ns]))
+    notas = {t: [round(float(d["general"][t]), 1) if t in d.index else None for _, d in ns] for t in tk}
+    return {"fechas": fechas, "notas": notas}
+
+
 def main():
     fs = fotos()
     hoy, fhoy = precios_hoy()
@@ -195,7 +204,7 @@ def main():
     mod = modelo(hoy, fhoy)
     res = {"actualizado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "precios_al": fhoy.strftime("%Y-%m-%d"),
            "inicio": (ns if usa_lista else fs)[0][0].strftime("%Y-%m-%d") if (ns if usa_lista else fs) else None, "fotos": len(ns if usa_lista else fs),
-           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "modelo": mod, "ideas": ids, "nota_previa": nota_previa(ns)}
+           "fuente": "lista" if usa_lista else "factores", "lista_desde": ns[0][0].strftime("%Y-%m-%d") if ns else None, "ranking": rk, "factores": rf, "modelo": mod, "ideas": ids, "nota_previa": nota_previa(ns), "historia": historia(ns)}
     SALIDA.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     a = rk.get("acumulado", {})
     print(f"fotos {len(fs)} | mejor 20% {a.get('1')} | peor 20% {a.get('5')} | SPY {a.get('spy')} | ideas {len(ids)}")

@@ -724,6 +724,19 @@ div.ltier .ts{white-space:normal}
   .vch{padding:5px 10px}.vch b{font-size:12.5px}
   .fh-kpis>div{padding:10px 12px!important}.fh-kpis b{font-size:20px!important}.fh-kpis small{font-size:11px!important}
 }
+.nwc{background:var(--panel);border:1px solid #3a4f9e;border-top:3px solid var(--accent);border-radius:14px;padding:14px 16px;margin:0 0 14px}
+.nwc h3{margin:0 0 8px;font-size:16px;color:var(--text)}.nwc h3 .mut{font-size:12px;font-weight:400}
+.nwc.vacio{border-color:var(--line);border-top-width:1px;padding:10px 16px}.nwc.vacio h3{font-size:14px;margin-bottom:2px}
+.nwi{display:grid;grid-template-columns:62px minmax(0,1fr) 78px;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);color:var(--text);text-decoration:none}
+.nwi:hover{background:rgba(255,255,255,.03)}
+.nwf{font-weight:700;font-size:13px;color:var(--accent)}.nwf small{display:block;color:var(--muted);font-weight:400;font-size:11.5px}
+.nwt{font-size:14.5px;line-height:1.4;font-weight:600}.nwt small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+.nwo{font-style:normal;font-size:10.5px;font-weight:800;color:#c3a6ff;border:1px solid #c3a6ff77;border-radius:4px;padding:0 4px;margin-right:6px}
+.nwm{text-align:right;font-weight:800;font-size:14px}.nwm small{display:block;font-weight:400;font-size:10.5px;color:var(--muted)}
+.hsc{display:flex;flex-wrap:wrap;gap:10px 28px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:4px 0 14px;font-size:13px;color:#c3cbe0}
+.hsc>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.hsc small{flex-basis:100%;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.hsc i{font-style:normal;color:var(--muted)}
+@media (max-width:640px){.nwi{grid-template-columns:48px minmax(0,1fr) 58px;gap:8px}.nwt{font-size:13.5px}}
 #gate{z-index:100}
 .mrb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--accent);border-radius:8px;font-size:13px;font-weight:800;color:var(--accent);background:#1a1a2e;letter-spacing:0;flex:none}
 #side{display:none}
@@ -1032,7 +1045,7 @@ function hyCuando(f){
   const d = new Date(f+"T12:00:00"); return `el ${["domingo","lunes","martes","miércoles","jueves","viernes","sábado"][d.getDay()]} ${d.getDate()}`;
 }
 function hoyTab(m){
-  if (HY===undefined){ m.innerHTML = `<p class="mut">Cargando…</p>`; fetch("data/hoy.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ HY=j; if (HY && !(HY.ideas||[]).length && (HY.modelo||[]).length){ HY.ideas = HY.modelo; HY.soloModelo = true; } if (tab==="hoy") hoyTab(m); }); return; }
+  if (HY===undefined || HY===null){ m.innerHTML = `<p class="mut">Cargando…</p>`; fetch("data/hoy.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ HY=j; if (HY && !(HY.ideas||[]).length && (HY.modelo||[]).length){ HY.ideas = HY.modelo; HY.soloModelo = true; } if (tab==="hoy") hoyTab(m); }); return; }
   if (!HY){ m.innerHTML = `<div class="card"><p class="mut">Todavía no hay datos de Hoy. Se generan los días hábiles a las 10:00, 13:00, 16:00 y 19:00.</p></div>`; return; }
   const h = HY, md = h.mercado?.datos||{}, sem = M?.semaforo, ar = h.argentina||{};
   const hoyD = new Date(new Date().toLocaleString("en-US",{timeZone:HYZ}));
@@ -2242,6 +2255,30 @@ function exigeCard(f, x){
     <p class="lect">${txt}</p>
     <p class="mut small">P/E sobre la ganancia esperada a 12 meses: ${nx(pe)}x. Supone que en 5 años cotiza a ${EXPE} veces ganancias (cerca del promedio del mercado) y que el inversor pide ${Math.round(EXR*100)}% anual${dy>0.005?`, de los que ${pct(dy,1).replace("+","")} ya los cobra en dividendos`:""}. Es una referencia para ver qué tan alta está la vara, no un precio objetivo.</p></div>`;
 }
+function fichaCarga(){
+  const re = () => { if (EST.sel && (EST.ftab||"resumen")==="resumen") render(); };
+  if (HY===undefined){ HY = null; fetch("data/hoy.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ HY = j || false; if (HY && !(HY.ideas||[]).length && (HY.modelo||[]).length){ HY.ideas = HY.modelo; HY.soloModelo = true; } re(); }); }
+  if (!SEG && !NPV){ NPV = 1; fetch("data/seguimiento.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{ if (j){ SEG = j; re(); } }).catch(()=>{}); }
+}
+function noticiasCard(f){
+  fichaCarga();
+  if (HY===null) return `<div class="nwc"><h3>Lo último de ${esc(f.nombre)}</h3><p class="mut" style="margin:0">Cargando noticias…</p></div>`;
+  const hoyS = new Date().toLocaleDateString("en-CA",{timeZone:HYZ});
+  const ns = (HY?.noticias||[]).filter(n=>n.tipo==="sec" ? (n.tickers||[])[0]===f.ticker : (n.tickers||[]).includes(f.ticker)).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,5);
+  if (!ns.length) return `<div class="nwc vacio"><h3>Lo último de ${esc(f.nombre)}</h3><p class="mut" style="margin:0">Sin noticias de ${esc(f.byma)} en los últimos días. El noticiero se actualiza 4 veces por día hábil.</p></div>`;
+  return `<div class="nwc"><h3>Lo último de ${esc(f.nombre)} <span class="mut">· noticias de los últimos días, traducidas</span></h3>${ns.map(n=>{ const d = hyDia(n.fecha), mv = n.mov?.[f.ticker];
+    return `<a class="nwi" href="${esc(n.url)}" target="_blank" rel="noopener"${n.titulo_en?` title="${esc(n.titulo_en)}"`:""}><span class="nwf">${d===hoyS?"Hoy":hyFecha(d)}<small>${hyHora(n.fecha)}</small></span><span class="nwt">${n.tipo==="sec"?'<em class="nwo">SEC</em>':""}${esc(n.titulo)}<small>${esc(n.fuentes?.[0]||"")}${n.n>1?` y ${n.n-1} más`:""}</small></span><span class="nwm ${mv==null?"mut":cls(mv)}" title="Cuánto se movió la acción en el día contra el S&P 500">${mv==null?"—":pct(mv)}<small>vs. S&amp;P</small></span></a>`; }).join("")}
+    <p class="mut small" style="margin:8px 0 0">A la derecha, cuánto se movió la acción ese día contra el S&amp;P: si casi no se movió, la noticia no le importó al mercado.</p></div>`;
+}
+function historiaCard(f, nt){
+  const H = SEG?.historia, ser = H?.notas?.[f.ticker] || [], hoy = general(nt);
+  const pts = (H?.fechas||[]).map((d,i)=>[d, ser[i]]).filter(z=>z[1]!=null);
+  const lin = pts.length ? [...pts.map(([d,v])=>`<span>${fch2(d).slice(0,5)} <b>${nx(v)}</b></span>`), hoy!=null?`<span>hoy <b>${nx(hoy)}</b></span>`:""].filter(Boolean).join('<i>→</i>') : "";
+  const mo = (Array.isArray(MCSV)?MCSV:[]).filter(r=>r.ticker===f.byma).sort((a,b)=>a.desde<b.desde?-1:1);
+  const res = r => (SEG?.modelo||[]).find(z=>z.ticker===f.byma && z.desde===r.desde && z.tipo===r.tipo);
+  const mtxt = mo.length ? mo.map(r=>{ const z = res(r); return `<span><b class="${r.tipo==="OW"?"pos":"neg"}">${r.tipo}</b> del ${fch2(r.desde)} ${r.hasta?`al ${fch2(r.hasta)}`:"(sigue)"}${z&&z.a_favor!=null?` · <b class="${cls(z.a_favor)}">${pct(z.a_favor)}</b> a favor contra el S&amp;P`:""}</span>`; }).join(" · ") : `<span class="mut">Nunca estuvo en el Modelo.</span>`;
+  return `<div class="hsc"><div><small>Su nota en el sitio</small>${lin||'<span class="mut">Todavía sin fotos semanales.</span>'}</div><div><small>Su paso por el Modelo</small>${mtxt}</div></div>`;
+}
 function verdicto(f, nt){
   const x = (E?.empresas||[]).find(z=>z.ticker===f.ticker) || {}, g = general(nt), pb = f.precio_bloque||{}, a = f.analistas||{};
   if (MCSV===undefined){ MCSV = null; fetch("data/modelo.csv?v="+Date.now()).then(r=>r.ok?r.text():"").catch(()=>"").then(t=>{ MCSV = csvFilas(t); if (EST.sel) render(); }); }
@@ -2986,7 +3023,7 @@ async function ficha(m, t){
 
   const parte = sub => { let cuerpo = "";
   if (sub==="resumen"){
-    cuerpo = `<section class="fgrid">${exigeCard(f, x)}${momentoCard(f)}</section><section class="fgrid">${proximoCard(f)}${balance}</section><section class="fgrid">${perfil}${precio}</section><section class="fgrid">${negocio}</section>`;
+    cuerpo = `${noticiasCard(f)}<section class="fgrid">${exigeCard(f, x)}${momentoCard(f)}</section><section class="fgrid">${proximoCard(f)}${balance}</section><section class="fgrid">${perfil}${precio}</section><section class="fgrid">${negocio}</section>${historiaCard(f, nt)}`;
   } else if (sub==="numeros"){
     const banco = f.tipo==="banco";
     const roic = r => { const cap=(r.patrimonio||0)+(r.deuda||0)-(r.caja||0); return r.ebit!=null && cap>0 ? r.ebit*0.79/cap : null; };
