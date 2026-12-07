@@ -865,7 +865,8 @@ def main():
                 ana["crec_eps_aj"], ana["base_distorsionada"] = e["crec_eps_aj"], e["base_distorsionada"]
                 e["px_val"] = precio
                 e["rev90"] = ana.get("rev_+1y_90") if e["base_distorsionada"] == "no_recurrente" and ana.get("rev_+1y_90") is not None else ana.get("rev_0y_90")
-                e["sorpresa_media"] = media([z["sorpresa"] for z in ana.get("sorpresas", [])])
+                sz_ = [max(-0.5, min(0.5, z["sorpresa"])) for z in ana.get("sorpresas", []) if z.get("sorpresa") is not None]
+                e["sorpresa_media"] = round(float(np.median(sz_)), 4) if sz_ else None
                 e["arriba_abajo"] = ((ana.get("suben_30d") or 0) - (ana.get("bajan_30d") or 0)) / max((ana.get("suben_30d") or 0) + (ana.get("bajan_30d") or 0), 1)
                 e["notas_abs"] = {k_: v for k_, v in ficha["notas_abs"].items() if k_ != "detalle"}
                 e["riesgo"] = riesgo(ficha)
@@ -927,9 +928,9 @@ def salida(lista, fichas, ccl):
     for c_ in ["pe", "pe_fwd", "ev_ebitda", "fcf_yield", "ps", "pb"]:
         if c_ in V:
             V.loc[dudoso, c_] = np.nan
-    V["ey"] = 1 / V["pe"].where(V["pe"] > 0)
-    sin_dato = V["pe"].isna() & V["ev_ebitda"].isna() & V["fcf_yield"].isna()
-    V.loc[sin_dato, "ey"] = 1 / V.loc[sin_dato, "pe_fwd"].where(V.loc[sin_dato, "pe_fwd"] > 0)
+    V["ey"] = 1 / V["pe_fwd"].where(V["pe_fwd"] > 0)
+    sin_fwd = V["ey"].isna()
+    V.loc[sin_fwd, "ey"] = 1 / V.loc[sin_fwd, "pe"].where(V.loc[sin_fwd, "pe"] > 0)
     V["ee"] = 1 / V["ev_ebitda"].where(V["ev_ebitda"] > 0)
     V["sector"] = L["sector"]
     V["tipo"] = L["tipo"]
@@ -1002,8 +1003,8 @@ def salida(lista, fichas, ccl):
     gap = (exg - esp).where((esp <= 1.5) & (pef <= 80) & ~pico.reindex(L.index).fillna(False).astype(bool) & (V["tipo"] != "cripto"))
     vara_r = (-gap).rank(pct=True)
     valn = pd.Series(np.where(vara_r.notna() & valn.notna(), 0.5 * valn + 0.5 * vara_r, valn), index=valn.index)
-    an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce")), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
-                      rk(pd.to_numeric(L["sorpresa_media"], errors="coerce"))], axis=1).mean(axis=1)
+    an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce").clip(-0.3, 0.3)), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
+                      rk(pd.to_numeric(L["sorpresa_media"], errors="coerce").clip(-0.5, 0.5))], axis=1).mean(axis=1)
     sal = []
     for t, x in L.iterrows():
         d = x.to_dict()
