@@ -647,9 +647,14 @@ p .pos,p .neg,li .pos,li .neg,.fh-sub .pos,.fh-sub .neg{font-weight:700}
 .mdb{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:.03em}
 .mdb.ow{color:#7fd6a0;background:#7fd6a01f;border:1px solid #7fd6a066}.mdb.uw{color:#f07a7a;background:#f07a7a1f;border:1px solid #f07a7a66}
 .fyf{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#c3cbe0;white-space:nowrap}.fyf .sofa{font-size:11px;padding:1px 5px;min-width:30px;margin-left:3px}
-tr.ltier td{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 60%)!important;border-left:3px solid var(--tc);text-align:left;padding:7px 12px;font-size:12.5px;color:var(--muted);position:sticky;top:38px;z-index:1}
-tr.ltier td b{color:var(--tc);font-size:13px;margin-right:6px}tr.ltier td span{margin-left:8px;font-size:11.5px}
-tr.ltier:hover td{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 60%)!important}
+tr.ltier{cursor:pointer}
+tr.ltier td,tr.ltier:hover td{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 18%,transparent),transparent 70%)!important;border-left:4px solid var(--tc);text-align:left;padding:10px 14px;white-space:normal}
+.lt-in{display:grid;grid-template-columns:minmax(200px,auto) 1fr auto;gap:4px 18px;align-items:center}
+.ltier .tn{display:flex;align-items:baseline;gap:8px;white-space:nowrap}.ltier .tn i{font-style:normal;color:var(--tc);font-size:12px;width:10px}.ltier .tn b{color:var(--tc);font-size:16px;font-weight:800}.ltier .tn em{font-style:normal;color:var(--muted);font-size:12px}
+.ltier p{margin:0;color:#c3cbe0;font-size:12.5px;line-height:1.4}
+.ltier .ts{font-size:12px;color:var(--muted);white-space:nowrap}.ltier .ts b{font-weight:700}
+@media (max-width:1250px){.lt-in{grid-template-columns:1fr auto}.lt-in p{grid-column:1/-1;grid-row:2}}
+.ftier{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:var(--tc);border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:color-mix(in srgb,var(--tc) 14%,transparent);border-radius:999px;padding:2px 10px;cursor:help}
 .lsim td{padding-top:10px;padding-bottom:10px}
 .lcards{display:flex;flex-direction:column;gap:6px}
 .lcard{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;cursor:pointer}
@@ -657,7 +662,8 @@ tr.ltier:hover td{background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 1
 .lcard .logo-s{width:30px;height:30px;border-radius:7px;margin:0;flex:none}
 .lc-n{flex:1;min-width:0}.lc-n b{font-size:15px;color:var(--accent)}.lc-n small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .lc-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}.lc-r small{font-size:11.5px}
-.ltier{border-left:3px solid var(--tc);padding:8px 10px 4px;font-size:12.5px;color:var(--muted)}.ltier b{color:var(--tc);margin-right:6px}.ltier span{float:right}
+div.ltier{border-left:4px solid var(--tc);border-radius:0 10px 10px 0;padding:9px 11px;margin-top:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 16%,transparent),transparent 80%);cursor:pointer;display:flex;flex-direction:column;gap:4px}
+div.ltier .ts{white-space:normal}
 #gate{z-index:100}
 .mrb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--accent);border-radius:8px;font-size:13px;font-weight:800;color:var(--accent);background:#1a1a2e;letter-spacing:0;flex:none}
 #side{display:none}
@@ -1784,6 +1790,12 @@ document.addEventListener("mouseover", e=>{ const el = e.target.closest?.("[data
 document.addEventListener("mouseout", e=>{ const el = e.target.closest?.("[data-tip]"); if (el && !el.contains(e.relatedTarget)) tipHide(); });
 document.addEventListener("touchstart", e=>{ const el = e.target.closest?.("[data-tip]"); clearTimeout(TIPTO); if (el){ tipShow(el); TIPTO = setTimeout(tipHide, 5000); } else tipHide(); }, {passive:true});
 window.addEventListener("scroll", tipHide, {passive:true});
+const tierDe = v => v==null ? 4 : v>=7 ? 0 : v>=6 ? 1 : v>=5 ? 2 : 3;
+const TIER = [["Nota 7 o más","Viento a favor","#3d7cf5","Tienen lo que el mercado viene premiando: precio en tendencia, analistas que suben sus estimaciones y crecimiento. De acá sale el Modelo."],
+  ["Entre 6 y 7","En carrera","#00b82b","Bien en general, con algún punto flojo. Antes de entrar conviene mirar cuál es."],
+  ["Entre 5 y 6","Sin rumbo claro","#d9a800","Tienen cosas a favor y en contra. Para entrar hace falta una razón puntual, como precio barato o un catalizador."],
+  ["Menos de 5","Viento en contra","#e5534b","Tendencia floja, estimaciones que bajan o números débiles. Hoy el mercado no las premia. De acá salen los UW."],
+  ["Sin nota","Sin nota","#8a94b8",""]];
 const SUBN = [["calidad","Calidad"],["solidez","Solidez"],["crecimiento","Crecim."],["valuacion","Valuac."],["tendencia","Tendencia"],["analistas","Analistas"]];
 const mini = v => sofa(v, "smini");
 async function lista(m){
@@ -1809,8 +1821,9 @@ async function lista(m){
   const modB = x => { const r = MOD[x.byma]; return r ? `<span class="mdb ${r.tipo==="OW"?"ow":"uw"}" title="En el Modelo desde el ${fch2(r.desde)}">${r.tipo}</span>` : ""; };
   const fyf = x => { const v = SUBN.map(([k,t])=>[t, x.notas?.[k]]).filter(z=>z[1]!=null); if (v.length<2) return '<span class="mut">—</span>'; v.sort((a,b)=>b[1]-a[1]); const a = v[0], z = v[v.length-1];
     return `<span class="fyf"><span title="Su mejor nota">▲ ${a[0]} ${sofa(a[1],"sxs")}</span><span title="Su peor nota">▼ ${z[0]} ${sofa(z[1],"sxs")}</span></span>`; };
-  const tierDe = v => v==null ? 4 : v>=7 ? 0 : v>=6 ? 1 : v>=5 ? 2 : 3;
-  const TIER = [["Nota 7 o más","Las mejor ubicadas","#3d7cf5"],["Entre 6 y 7","Buenas","#00b82b"],["Entre 5 y 6","Del montón","#d9a800"],["Menos de 5","Las peor ubicadas","#e5534b"],["Sin nota","","#8a94b8"]];
+  if (!EST.lfold) EST.lfold = movil ? {3:true} : {};
+  const r3 = {}; (D?.tickers||[]).forEach(t=>r3[t.byma]=t.r3m);
+  const tst = {}; rows2.forEach(x=>{ const t = tierDe(x.notas?.general); (tst[t]=tst[t]||{n:0,r:[],ow:0,uw:0}).n++; if (r3[x.byma]!=null) tst[t].r.push(r3[x.byma]); const md = MOD[x.byma]?.tipo; if (md==="OW") tst[t].ow++; if (md==="UW") tst[t].uw++; });
   const conTier = EST.sort==="general" && EST.dir<0 && !q;
   V.rank = x=>x.notas?.general; V.modelo = x=>MOD[x.byma]?.tipo||null;
   rows2.sort((a,b)=>{ const va=val(a), vb=val(b); if (va==null) return 1; if (vb==null) return -1; return (typeof va==="string" ? va.localeCompare(vb) : va-vb)*EST.dir; });
@@ -1837,13 +1850,16 @@ async function lista(m){
     case "proximo_balance": { const dd = dias(x.proximo_balance); return `<td class="${simple?"":"c-bal"}${dd!=null&&dd>=0&&dd<=7?" pronto":""}">${fch2(x.proximo_balance)}</td>`; }
     default: return `<td class="c-a sub">${mini(x.notas?.[k])}</td>`; } };
   let tAnt = -1;
-  const tierRow = (x, n) => { if (!conTier) return ""; const t = tierDe(x.notas?.general); if (t===tAnt) return ""; tAnt = t; const c = rows2.filter(y=>tierDe(y.notas?.general)===t).length;
-    return movil ? `<div class="ltier" style="--tc:${TIER[t][2]}"><b>${TIER[t][0]}</b> ${TIER[t][1]} <span>${c}</span></div>` : `<tr class="ltier" style="--tc:${TIER[t][2]}"><td colspan="${n}"><b>${TIER[t][0]}</b> ${TIER[t][1]} <span>${c} ${c===1?"empresa":"empresas"}</span></td></tr>`; };
+  const tierRow = (x, n) => { if (!conTier) return ""; const t = tierDe(x.notas?.general); if (t===tAnt) return ""; tAnt = t; const S = tst[t]||{n:0,r:[]}, T = TIER[t], md = mediana(S.r), f = EST.lfold[t];
+    const dat = `<span class="ts">${S.n} ${S.n===1?"empresa":"empresas"}${md!=null?` · en 3 meses <b class="${cls(md)}">${pct(md,0)}</b> (mediana)`:""}${S.ow?` · <b class="pos">${S.ow} OW</b>`:""}${S.uw?` · <b class="neg">${S.uw} UW</b>`:""}</span>`;
+    const tit = `<span class="tn"><i>${f?"▸":"▾"}</i><b>${T[1]}</b><em>${T[0]}</em></span>`;
+    return movil ? `<div class="ltier" data-tf="${t}" style="--tc:${T[2]}">${tit}<p>${T[3]}</p>${dat}</div>` : `<tr class="ltier" data-tf="${t}" style="--tc:${T[2]}"><td colspan="${n}"><div class="lt-in">${tit}<p>${T[3]}</p>${dat}</div></td></tr>`; };
+  const oculta = x => conTier && EST.lfold[tierDe(x.notas?.general)];
   const tabla = movil
-    ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div></div>`).join("")}</div>`
+    ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}${oculta(x)?"":`<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div></div>`}`).join("")}</div>`
     : `<div class="wrap lwrap"><table class="ltab${simple?" lsim":""}"><thead><tr>${cols.map(([k,t,c])=>k===""?"<th></th>":k==="fyf"?`<th class="l" data-tip="La subnota más alta y la más baja de las seis que arman la nota (calidad, solidez, crecimiento, valuación, tendencia y analistas).">${t}</th>`:th(k,t,c)).join("")}</tr></thead>
-    <tbody>${rows2.map(x=>`${tierRow(x, cols.length)}<tr data-e="${esc(x.ticker)}" style="cursor:pointer">${cols.map(([k])=>celda(x,k)).join("")}</tr>`).join("")}</tbody></table></div>`;
-  const chipsQ = [["","Todas"],["top","Nota 7 o más"],["sube","Mejoraron en la semana"],["baja","Empeoraron en la semana"],["modelo","En el Modelo"]];
+    <tbody>${rows2.map(x=>`${tierRow(x, cols.length)}${oculta(x)?"":`<tr data-e="${esc(x.ticker)}" style="cursor:pointer">${cols.map(([k])=>celda(x,k)).join("")}</tr>`}`).join("")}</tbody></table></div>`;
+  const chipsQ = [["","Todas"],["top","Viento a favor"],["sube","Mejoraron en la semana"],["baja","Empeoraron en la semana"],["modelo","En el Modelo"]];
   m.innerHTML = `<div class="lhead"><div><h2>Ranking</h2><p>Las ${L.length} empresas con CEDEAR más operadas en BYMA, ordenadas por nota. Tocá una para abrir su ficha.</p></div>
     <span class="seg2">${[["simple","Simple"],["completa","Completa"]].map(([a,t])=>`<button data-lv="${a}" class="${(simple?"simple":"completa")===a?"on":""}">${t}</button>`).join("")}</span></div>
   <div class="lchips">${chipsQ.map(([k,t])=>`<button data-lqf="${k}" class="${qf===k?"on":""}">${t}</button>`).join("")}</div>
@@ -1859,6 +1875,7 @@ async function lista(m){
   ${tabla}
   <details class="help" style="margin-top:12px"><summary>Cómo se lee</summary>
     <dl><dt>Nota</dt><dd>Resumen de la ficha: tendencia 30%, analistas 20%, crecimiento 15%, calidad 15%, valuación 10% y solidez 10%. Mira hacia adelante: la tendencia del precio, si los analistas suben sus estimaciones, el crecimiento esperado y el de los últimos trimestres, y una valuación que combina múltiplos contra su sector con lo que exige el precio frente a lo que se espera. Sirve para ordenar y ubicarse rápido; no es una señal de compra. Si funciona o no se mide en Seguimiento.</dd>
+    <dt>Tramos</dt><dd>Viento a favor (nota 7 o más), En carrera (6 a 7), Sin rumbo claro (5 a 6) y Viento en contra (menos de 5). Al lado de cada uno, cuánto rindieron sus empresas en los últimos 3 meses (mediana): sirve para ver que los tramos se separan. Ojo: como la tendencia del precio es parte de la nota, que los de arriba hayan rendido más en el pasado es en parte mecánico; la prueba de verdad es hacia adelante, en Seguimiento. Tocá el tramo para plegarlo.</dd>
     <dt>#</dt><dd>Puesto en el ranking por nota, entre todas las empresas (no cambia con los filtros).</dd>
     <dt>Cambio semana</dt><dd>Cuánto subió (▲) o bajó (▼) la nota frente a la actualización anterior${SEG?.nota_previa?.fecha?` (foto del ${fch2(SEG.nota_previa.fecha)})`:""}.</dd>
     <dt>Modelo</dt><dd>OW o UW si hoy está en las recomendaciones del Modelo.</dd>
@@ -1870,6 +1887,7 @@ async function lista(m){
     <dt>Solo en Completa</dt><dd>Las seis subnotas; Lo mueve (factores que la mueven más allá del mercado, ✔ = firme); Margen vs. normal (margen operativo de 12 meses contra el de un año normal: rojo inflado, naranja alto o recién rentable, verde normal, azul deprimido); Precio exige (cuánto tiene que crecer la ganancia por año durante 5 años para justificar el precio, con color según lo que esperan los analistas: verde baja, azul razonable, naranja alta, rojo muy alta, violeta descuenta caída); Premio (cuánto más caro o barato cotiza el CEDEAR frente al CCL de todo el mercado).</dd></dl></details>`;
   m.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ EST.lv=b.dataset.lv; loc("rv_lv",EST.lv); lista(m); });
   m.querySelectorAll("[data-lqf]").forEach(b=>b.onclick=()=>{ EST.lqf=b.dataset.lqf; lista(m); });
+  m.querySelectorAll("[data-tf]").forEach(b=>b.onclick=()=>{ const t=+b.dataset.tf; EST.lfold[t]=!EST.lfold[t]; lista(m); });
   m.querySelectorAll(".lcard[data-e]").forEach(r=>r.onclick=()=>{ EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render(); });
   const re = ()=>lista(m);
   m.querySelector("#lq").oninput = e=>{EST.lq=e.target.value; re(); const i=m.querySelector("#lq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
@@ -2742,7 +2760,7 @@ async function ficha(m, t){
         <div class="fh-tend" style="color:${acol}">${AN.tend==="Mejora"?"▲ Mejora":AN.tend==="Empeora"?"▼ Empeora":"= Estable"}</div>
         ${frase?`<p class="frase">${esc(frase)}</p>`:""}
         ${tipoTxt?`<div class="aviso">${tipoTxt}</div>`:""}</div>
-      <div class="fh-score"><div class="big">${sofa(general(nt),"sbig")}</div><div class="lbl">NOTA GENERAL</div>
+      <div class="fh-score"><div class="big">${sofa(general(nt),"sbig")}</div><div class="lbl">NOTA GENERAL</div>${general(nt)!=null?`<div class="ftier" style="--tc:${TIER[tierDe(general(nt))][2]}" title="${esc(TIER[tierDe(general(nt))][3])}">${TIER[tierDe(general(nt))][1]}</div>`:""}
         <div class="pill">Negocio ${sofa(nt.negocio,"sin")}</div> <div class="pill">Tendencia ${sofa(nt.tendencia,"sin")}</div></div>
     </div>
     <div class="fh-kpis">
