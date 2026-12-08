@@ -609,6 +609,13 @@ def esp_ajustada(esp, ventas, pe, pe_fwd, tipo):
     return esp, None
 
 
+def revision(a, base):
+    r0, r1 = a.get("rev_0y_90"), a.get("rev_+1y_90")
+    if r1 is not None and (base == "no_recurrente" or r0 is None or abs(r0) > 1):
+        return r1
+    return r0
+
+
 def notas_absolutas(ficha):
     an = [x for x in ficha.get("anual", []) if x.get("ventas")]
     if not an:
@@ -867,7 +874,7 @@ def main():
                 e["crec_eps_aj"], e["base_distorsionada"] = esp_ajustada(ana.get("crec_eps_1y"), ana.get("crec_ventas_1y"), val.get("pe"), val.get("pe_fwd"), tipo)
                 ana["crec_eps_aj"], ana["base_distorsionada"] = e["crec_eps_aj"], e["base_distorsionada"]
                 e["px_val"] = precio
-                e["rev90"] = ana.get("rev_+1y_90") if e["base_distorsionada"] == "no_recurrente" and ana.get("rev_+1y_90") is not None else ana.get("rev_0y_90")
+                e["rev90"] = revision(ana, e["base_distorsionada"])
                 sz_ = [max(-0.5, min(0.5, z["sorpresa"])) for z in ana.get("sorpresas", []) if z.get("sorpresa") is not None]
                 e["sorpresa_media"] = round(float(np.median(sz_)), 4) if sz_ else None
                 e["arriba_abajo"] = ((ana.get("suben_30d") or 0) - (ana.get("bajan_30d") or 0)) / max((ana.get("suben_30d") or 0) + (ana.get("bajan_30d") or 0), 1)

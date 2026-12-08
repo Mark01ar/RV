@@ -29,6 +29,12 @@ def escribir(filas):
             w.writerow({k: x.get(k, "") for k in w.fieldnames})
 
 
+def revision(a, base):
+    r0, r1 = a.get("rev_0y_90"), a.get("rev_+1y_90")
+    r = r1 if r1 is not None and (base == "no_recurrente" or r0 is None or abs(r0) > 1) else r0
+    return None if r is None else max(-0.3, min(0.3, r))
+
+
 def datos(T):
     E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))["empresas"]
     out = {}
@@ -43,7 +49,7 @@ def datos(T):
         t = T.get(x.get("ticker")) or {}
         e50 = ((t.get("ema") or {}).get("50") or {}).get("d")
         d = {"fcf": cal.get("Margen flujo libre"), "ebit": cal.get("Margen EBIT"), "sol": (x.get("notas") or {}).get("solidez"),
-             "d200": t.get("d200"), "d50": e50, "rev": (f.get("analistas") or {}).get("rev_0y_90"),
+             "d200": t.get("d200"), "d50": e50, "rev": revision(f.get("analistas") or {}, x.get("base_distorsionada")),
              "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio")}
         if any(d[k] is None for k in ("fcf", "sol", "d200", "rev")):
             continue
