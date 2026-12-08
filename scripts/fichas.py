@@ -655,6 +655,9 @@ def notas_absolutas(ficha):
                           "Ventas del último trimestre vs. año anterior": ult, "Aceleración de ventas": acel}
     pts = [(-0.10, 1), (0, 3), (0.05, 5), (0.10, 7), (0.20, 9), (0.30, 10)]
     eps_ = a.get("crec_eps_1y")
+    aj_, bd_ = esp_ajustada(eps_, a.get("crec_ventas_1y"), (ficha.get("val") or {}).get("pe"), (ficha.get("val") or {}).get("pe_fwd"), ficha.get("tipo"))
+    if bd_:
+        eps_ = aj_
     if eps_ is not None and eps_ > 1.5:
         eps_ = None
     cre = media([lin(a.get("crec_ventas_1y"), pts), lin(eps_ if eps_ is None or eps_ <= 1 else 1, [(-0.10, 1), (0, 3), (0.08, 5), (0.15, 7), (0.25, 9), (0.40, 10)]),
