@@ -826,6 +826,14 @@ body[data-t="hoy"] header{display:none}
 .hy .rcol .ideas{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .hy .rcol .id{padding:12px 13px 11px}
 .hy .rcol .id .r{font-size:20px}
+.hy .radar{margin-top:18px}
+.hy .radar .rg{margin-top:4px}.hy .radar .rg+.rg{margin-top:12px}
+.hy .radar h4{margin:0 0 8px;font-size:13px;color:var(--text);font-weight:600}.hy .radar h4 small{color:var(--muted);font-weight:400;margin-left:6px}
+.hy .radar .rds{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.hy .radar .rd{border:1px solid color-mix(in srgb,var(--amb) 35%,var(--line));border-left:3px solid var(--amb);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--amb) 5%,var(--panel))}
+.hy .radar .rd a{color:var(--amb);text-decoration:none;font-size:15px;margin-right:8px}.hy .radar .rd>span{font-size:12px}
+.hy .radar .rd p{margin:4px 0 0;font-size:12.5px;color:var(--muted);line-height:1.35}.hy .radar .rd i{color:var(--amb);font-style:normal}
+@media (max-width:640px){.hy .radar .rds{grid-template-columns:1fr}}
 .hy .movs{margin-top:16px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px}
 .hy .movs b{color:var(--text)}
 @media (max-width:1400px){.hy .ks{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -1129,11 +1137,12 @@ function hoyTab(m){
   m.querySelectorAll("[data-hfil]").forEach(b=>b.onclick=()=>{ EST.hfil=b.dataset.hfil; hoyTab(m); });
   m.querySelectorAll("[data-htam]").forEach(b=>b.onclick=()=>{ EST.htam=b.dataset.htam; hoyTab(m); });
   if (EST.hs==="mercado") tmDraw();
+  if (EST.hs==="recos" && RAD===undefined){ RAD=null; fetch("data/radar.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ RAD=j||false; if (tab==="hoy"&&EST.hs==="recos") hoyTab(m); }); }
   if (EST.hs==="recos" && MCSV===undefined){ MCSV=null; fetch("data/modelo.csv?v="+Date.now()).then(r=>r.ok?r.text():"").catch(()=>"").then(t=>{ MCSV=csvFilas(t); if (tab==="hoy"&&EST.hs==="recos") hoyTab(m); }); }
 
 }
 
-let MCSV = undefined, HYL = null, TMD = null, TMR = null;
+let MCSV = undefined, RAD = undefined, HYL = null, TMD = null, TMR = null;
 function tmSq(vals, x, y, w, h){
   const tot = vals.reduce((p,q)=>p+q,0), out = []; if (!tot || w<=0 || h<=0) return vals.map(()=>[x,y,0,0]);
   let rest = vals.map((v,i)=>({i, a:v*w*h/tot})).sort((p,q)=>q.a-p.a), X=x, Y=y, W=w, H=h;
@@ -1251,9 +1260,23 @@ function hyRecos(h, card){
     const en = MCSV.filter(r=>r.desde>=lim && !r.hasta), sa = MCSV.filter(r=>r.hasta && r.hasta>=lim);
     if (en.length||sa.length) movs = `<div class="movs"><span>Últimas 3 semanas:</span>${en.length?`<span>Entraron ${en.map(r=>`<b>${esc(r.ticker)}</b> ${r.tipo} (${hyFecha(r.desde)})`).join(", ")}</span>`:""}${sa.length?`<span>Salieron ${sa.map(r=>`<b>${esc(r.ticker)}</b> ${r.tipo} (${hyFecha(r.hasta)})`).join(", ")}</span>`:""}</div>`;
   }
+  let radar = "";
+  const ra = (RAD && RAD.ow) || [];
+  if (ra.length){
+    const pc = v => (v*100).toFixed(0)+"%";
+    const tx = x => ({fcf:`Margen de caja ${pc(x.valor)} (pide ${pc(x.pide)})`, ebit:`Margen EBIT ${pc(x.valor)} (pide ${pc(x.pide)})`, sol:`Solidez ${nx(x.valor)} (pide ${nx(x.pide)})`,
+      d200:`${pct(x.valor)} contra su media de 200 días (pide estar arriba)`, d50:`${pct(x.valor)} contra su media de 50 días (tolera ${pct(x.pide,0)})`,
+      rev:`Analistas recortando estimaciones: ${pct(x.valor)} en 90 días`})[x.falta];
+    const it = x => `<div class="rd"><a href="#" data-hyt="${esc(x.ticker)}"><b>${esc(x.ticker)}</b></a><span class="mut">nota ${nx(x.nota)}</span><p>${tx(x)}${x.sector_lleno?` · <i>${esc(x.sector)} ya tiene 4 OW</i>`:""}</p></div>`;
+    const rap = ra.filter(x=>["d50","d200","rev"].includes(x.falta)), fon = ra.filter(x=>!["d50","d200","rev"].includes(x.falta));
+    radar = `<div class="rcol radar" style="--rc:var(--amb)"><h3>Al borde del OW · ${ra.length}<small>cumplen todo menos una condición${RAD.fecha?` · datos del ${hyFecha(RAD.fecha)}`:""}</small></h3>
+      ${rap.length?`<div class="rg"><h4>Le falta poco <small>tendencia o estimaciones: puede entrar en semanas</small></h4><div class="rds">${rap.map(it).join("")}</div></div>`:""}
+      ${fon.length?`<div class="rg"><h4>Le falta algo del negocio <small>márgenes o deuda: difícil que cambie pronto</small></h4><div class="rds">${fon.map(it).join("")}</div></div>`:""}
+      <p class="nota-pie">No son recomendaciones del Modelo: sirven para tenerlas en el radar o comprarlas sabiendo qué les falta.</p></div>`;
+  }
   const propias = !h.soloModelo && (h.ideas||[]).length ? `<h3 style="margin:20px 0 10px">Tus ideas</h3><div class="ideas">${ord(h.ideas).map(card).join("")}</div>` : "";
   return `<p class="mut" style="margin:-6px 0 14px;font-size:13px">Modelo: OW con mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo; UW, lo opuesto. Se revisa solo cada sábado. El número grande es cuánto le gana o pierde al S&amp;P 500 desde que entró.</p>
-    <div class="rcols">${col("Sobreponderar (OW)", ow, "var(--pos)", "contra el S&amp;P")}${col("Subponderar (UW)", uw, "var(--neg)", "a favor")}</div>${movs}${propias}`;
+    <div class="rcols">${col("Sobreponderar (OW)", ow, "var(--pos)", "contra el S&amp;P")}${col("Subponderar (UW)", uw, "var(--neg)", "a favor")}</div>${radar}${movs}${propias}`;
 }
 
 const DECC = ["#8fd0f2","#e0b44c","#7fd6a0","#c3a6ff","#e8b860","#f78c6c"];

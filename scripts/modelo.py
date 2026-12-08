@@ -1,5 +1,6 @@
 import csv
 import json
+import sys
 import datetime as dt
 from pathlib import Path
 
@@ -75,6 +76,36 @@ def sigue_uw(d, r):
     return not (d["fcf"] >= r["fcf"] or d["sol"] >= r["sol"] or d["d200"] >= r["d200"] or d["rev"] >= r["rev"])
 
 
+def falla_ow(d, r):
+    f = []
+    if d["fcf"] < r["fcf"]: f.append(["fcf", d["fcf"], r["fcf"]])
+    if (d["ebit"] if d["ebit"] is not None else -1) < r["ebit"]: f.append(["ebit", d["ebit"], r["ebit"]])
+    if d["sol"] < r["sol"]: f.append(["sol", d["sol"], r["sol"]])
+    if d["d200"] < r["d200"]: f.append(["d200", d["d200"], r["d200"]])
+    if (d["d50"] if d["d50"] is not None else -1) < r["d50"]: f.append(["d50", d["d50"], r["d50"]])
+    if d["rev"] < r["rev"]: f.append(["rev", d["rev"], r["rev"]])
+    return f
+
+
+def radar(T=None):
+    T = T or json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))["tickers"]
+    activas = {x["ticker"]: x for x in leer() if not x.get("hasta")}
+    D = datos(T)
+    ow = []
+    for t, d in D.items():
+        if t in activas:
+            continue
+        f = falla_ow(d, ENTRA_OW)
+        if len(f) != 1:
+            continue
+        lleno = sum(1 for k, x in activas.items() if x["tipo"] == "OW" and D.get(k, {}).get("sector") == d["sector"]) >= TOPE
+        ow.append({"ticker": t, "nota": d["nota"], "sector": d["sector"], "falta": f[0][0], "valor": f[0][1], "pide": f[0][2], "sector_lleno": lleno})
+    ow.sort(key=lambda x: -(x["nota"] or 0))
+    fechas = [v.get("fecha") for v in T.values() if v.get("fecha")]
+    (DATA / "radar.json").write_text(json.dumps({"fecha": max(fechas) if fechas else None, "ow": ow}, ensure_ascii=False), encoding="utf-8")
+    print(f"Radar: {[x['ticker'] for x in ow]}")
+
+
 def main():
     T = json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))["tickers"]
     fechas = [v.get("fecha") for v in T.values() if v.get("fecha")]
@@ -120,4 +151,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["radar"]:
+        radar()
+    else:
+        main()
+        radar()
