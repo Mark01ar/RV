@@ -1158,8 +1158,10 @@ function tmSq(vals, x, y, w, h){
 }
 function tmDraw(){
   const el = document.getElementById("tmap"); if (!el || !TMD) return;
-  const W = el.clientWidth, H = Math.max(380, Math.floor(window.innerHeight - el.getBoundingClientRect().top - 44));
+  const H = Math.max(380, Math.floor(window.innerHeight - el.getBoundingClientRect().top - 44));
   el.style.height = H+"px";
+  const W = el.clientWidth; el._w = W;
+  if (!el._ro){ el._ro = new ResizeObserver(()=>{ if (el.isConnected && Math.abs(el.clientWidth-(el._w||0))>2) tmDraw(); }); el._ro.observe(el); }
   const sum = a => a.reduce((p,q)=>p+q,0), nm = {}; (E?.empresas||[]).forEach(x=>nm[x.byma]=x.nombre);
   let html = "";
   const fr = tmSq(TMD.fams.map(f=>sum(f.bl.map(b=>sum(b.ts.map(t=>t.s))))), 0, 0, W, H);
