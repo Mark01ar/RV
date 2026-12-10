@@ -133,7 +133,9 @@ def main():
     nuevas = {"OW": [], "UW": []}
     for t, x in list(activas.items()):
         d = D.get(t)
-        ok = d is not None and (sigue_ow(d, SALE_OW) if x["tipo"] == "OW" else sigue_uw(d, SALE_UW))
+        if d is None:
+            continue
+        ok = sigue_ow(d, SALE_OW) if x["tipo"] == "OW" else sigue_uw(d, SALE_UW)
         if not ok:
             x["hasta"] = hoy
             x["px_fin"] = (d or {}).get("px") or ""

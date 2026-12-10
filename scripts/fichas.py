@@ -841,6 +841,12 @@ def main():
                     for x_ in an:
                         if x_.get("acciones") and x_["acciones"] < 1e8:
                             x_["acciones"] = x_["acciones"] * 1500
+                try:
+                    prev_ = json.loads((OUT / f"{t}.json").read_text()) if (OUT / f"{t}.json").exists() else {}
+                except Exception:
+                    prev_ = {}
+                if not (an and an[-1].get("ventas")) and (prev_.get("anual") or [{}])[-1].get("ventas"):
+                    an = prev_["anual"]
                 fa = factor_acciones(an)
                 hist_pe = []
                 for x_ in an:
@@ -856,6 +862,8 @@ def main():
                          "empleados": num(info.get("fullTimeEmployees")), "precio_bloque": pb, "anual": an, "trimestral": trimestral(k, conv),
                          "analistas": ana, "pe_historia": hist_pe, "posicion": posicion(k, info)}
                 ficha["trimestral"] = unir_trim(SEC_TRIM.get(t, []), ficha["trimestral"])
+                if len(ficha["trimestral"]) < 4 and len(prev_.get("trimestral") or []) > len(ficha["trimestral"]):
+                    ficha["trimestral"] = prev_["trimestral"]
                 ficha["ultimo_balance"] = ultimo_balance(ana, ficha["trimestral"])
                 ficha["pe_banda"] = banda_pe(an, s, mcap, precio)
                 ficha["dividendos"] = dividendos(k, info)
