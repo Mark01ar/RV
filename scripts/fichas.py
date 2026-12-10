@@ -609,10 +609,22 @@ def esp_ajustada(esp, ventas, pe, pe_fwd, tipo):
     return esp, None
 
 
-def revision(a, base):
+def avance_fy(ficha):
+    a, t = ficha.get("anual") or [], ficha.get("trimestral") or []
+    u = (ficha.get("ultimo_balance") or {}).get("trimestre") or (t[-1]["trimestre"] if t else None)
+    if not u:
+        return None
+    c = str((a[-1].get("cierre") if a else None) or "")
+    fin = int(c[5:7]) if len(c) >= 7 else 12
+    return round(((int(u[5:7]) - fin) % 12) / 12, 2)
+
+
+def revision(a, base, avance=None):
     r0, r1 = a.get("rev_0y_90"), a.get("rev_+1y_90")
     if r1 is not None and (base == "no_recurrente" or r0 is None or abs(r0) > 1):
         return r1
+    if r0 is not None and r1 is not None and avance and (a.get("eps_0y") or 0) > 0 and (a.get("eps_+1y") or 0) > 0:
+        return (1 - avance) * r0 + avance * r1
     return r0
 
 
@@ -874,7 +886,8 @@ def main():
                 e["crec_eps_aj"], e["base_distorsionada"] = esp_ajustada(ana.get("crec_eps_1y"), ana.get("crec_ventas_1y"), val.get("pe"), val.get("pe_fwd"), tipo)
                 ana["crec_eps_aj"], ana["base_distorsionada"] = e["crec_eps_aj"], e["base_distorsionada"]
                 e["px_val"] = precio
-                e["rev90"] = revision(ana, e["base_distorsionada"])
+                ana["avance_fy"] = avance_fy(ficha)
+                e["rev90"] = revision(ana, e["base_distorsionada"], ana["avance_fy"])
                 sz_ = [max(-0.5, min(0.5, z["sorpresa"])) for z in ana.get("sorpresas", []) if z.get("sorpresa") is not None]
                 e["sorpresa_media"] = round(float(np.median(sz_)), 4) if sz_ else None
                 e["arriba_abajo"] = ((ana.get("suben_30d") or 0) - (ana.get("bajan_30d") or 0)) / max((ana.get("suben_30d") or 0) + (ana.get("bajan_30d") or 0), 1)

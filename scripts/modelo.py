@@ -30,9 +30,25 @@ def escribir(filas):
             w.writerow({k: x.get(k, "") for k in w.fieldnames})
 
 
-def revision(a, base):
-    r0, r1 = a.get("rev_0y_90"), a.get("rev_+1y_90")
-    r = r1 if r1 is not None and (base == "no_recurrente" or r0 is None or abs(r0) > 1) else r0
+def avance_fy(f):
+    a, t = f.get("anual") or [], f.get("trimestral") or []
+    u = (f.get("ultimo_balance") or {}).get("trimestre") or (t[-1]["trimestre"] if t else None)
+    if not u:
+        return None
+    c = str((a[-1].get("cierre") if a else None) or "")
+    fin = int(c[5:7]) if len(c) >= 7 else 12
+    return ((int(u[5:7]) - fin) % 12) / 12
+
+
+def revision(f, base):
+    a = f.get("analistas") or {}
+    r0, r1, w = a.get("rev_0y_90"), a.get("rev_+1y_90"), avance_fy(f)
+    if r1 is not None and (base == "no_recurrente" or r0 is None or abs(r0) > 1):
+        r = r1
+    elif r0 is not None and r1 is not None and w and (a.get("eps_0y") or 0) > 0 and (a.get("eps_+1y") or 0) > 0:
+        r = (1 - w) * r0 + w * r1
+    else:
+        r = r0
     return None if r is None else max(-0.3, min(0.3, r))
 
 
@@ -50,7 +66,7 @@ def datos(T):
         t = T.get(x.get("ticker")) or {}
         e50 = ((t.get("ema") or {}).get("50") or {}).get("d")
         d = {"fcf": cal.get("Margen flujo libre"), "ebit": cal.get("Margen EBIT"), "sol": (x.get("notas") or {}).get("solidez"),
-             "d200": t.get("d200"), "d50": e50, "rev": revision(f.get("analistas") or {}, x.get("base_distorsionada")),
+             "d200": t.get("d200"), "d50": e50, "rev": revision(f, x.get("base_distorsionada")),
              "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio")}
         if any(d[k] is None for k in ("fcf", "sol", "d200", "rev")):
             continue
