@@ -296,14 +296,21 @@ def trimestral(k, conv):
     q = k.quarterly_income_stmt
     if q is None or q.empty:
         return []
+    try:
+        qc = k.quarterly_cashflow
+    except Exception:
+        qc = None
     out = []
     for c in sorted(q.columns)[-8:]:
         g = lambda *n: (lambda s: num(s[c]) if s is not None and c in s.index else None)(fila(q, *n))
+        h = lambda *n: (lambda s: num(s[c]) if s is not None and c in s.index else None)(fila(qc, *n)) if qc is not None and not qc.empty else None
         f = conv(pd.Timestamp(c).year) or 1
         rev, op, ni = g("Total Revenue"), g("Operating Income", "EBIT"), g("Net Income", "Net Income Common Stockholders")
+        cfo, capex = h("Operating Cash Flow"), h("Capital Expenditure")
+        fcf = (cfo + capex if capex <= 0 else cfo - capex) / f if cfo is not None and capex is not None else None
         out.append({"trimestre": pd.Timestamp(c).strftime("%Y-%m"), "ventas": rev / f if rev is not None else None,
                     "ebit": op / f if op is not None else None, "neto": ni / f if ni is not None else None,
-                    "m_ebit": op / rev if rev and op is not None else None})
+                    "m_ebit": op / rev if rev and op is not None else None, "fcf": fcf})
     return out
 
 
@@ -648,10 +655,18 @@ def notas_absolutas(ficha):
         roic = u["ebit"] * 0.79 / capital if u.get("ebit") is not None and capital > 0 else None
         ms = [x["m_ebit"] for x in an[-5:] if x.get("m_ebit") is not None]
         estab = float(np.std(ms)) if len(ms) >= 3 else None
-        det["calidad"] = {"ROIC": roic, "Margen EBIT": u.get("m_ebit"), "Margen flujo libre": u.get("m_fcf"), "Variación del margen (5 años)": estab}
+        m_eb, m_fc = u.get("m_ebit"), u.get("m_fcf")
+        q4 = [q for q in ficha.get("trimestral", []) if q.get("ventas")][-4:]
+        if len(q4) == 4 and q4[-1]["trimestre"] > (u.get("cierre") or "") and (pd.Timestamp(q4[-1]["trimestre"]) - pd.Timestamp(q4[0]["trimestre"])).days < 300:
+            v4 = sum(q["ventas"] for q in q4)
+            if v4 > 0 and all(q.get("ebit") is not None for q in q4):
+                m_eb = sum(q["ebit"] for q in q4) / v4
+            if v4 > 0 and all(q.get("fcf") is not None for q in q4):
+                m_fc = sum(q["fcf"] for q in q4) / v4
+        det["calidad"] = {"ROIC": roic, "Margen EBIT": m_eb, "Margen flujo libre": m_fc, "Variación del margen (5 años)": estab}
         cal = media([lin(roic, [(0, 1), (0.05, 4), (0.10, 6), (0.15, 7.5), (0.25, 9), (0.40, 10)]),
-                     lin(u.get("m_ebit"), [(-0.05, 1), (0, 2), (0.10, 5), (0.20, 7), (0.30, 9), (0.40, 10)]),
-                     lin(u.get("m_fcf"), [(-0.05, 1), (0, 3), (0.05, 5), (0.15, 7.5), (0.25, 9.5)]),
+                     lin(m_eb, [(-0.05, 1), (0, 2), (0.10, 5), (0.20, 7), (0.30, 9), (0.40, 10)]),
+                     lin(m_fc, [(-0.05, 1), (0, 3), (0.05, 5), (0.15, 7.5), (0.25, 9.5)]),
                      lin(estab, [(0.01, 10), (0.03, 8), (0.06, 5), (0.10, 2)]) if estab is not None else None])
         dn = (u.get("deuda") or 0) - (u.get("caja") or 0)
         lev = dn / u["ebitda"] if u.get("ebitda") and u["ebitda"] > 0 else (99 if dn > 0 else -1)
@@ -809,6 +824,10 @@ def main():
                                             x[c_] = z[c_]
                                     if x.get("fcf") is not None and x.get("sbc") is not None:
                                         x["fcf_sbc"] = x["fcf"] - x["sbc"]
+                                    if x.get("ventas"):
+                                        for m_, c_ in (("m_fcf", "fcf"), ("m_ebit", "ebit"), ("m_bruto", "bruto")):
+                                            if x.get(c_) is not None:
+                                                x[m_] = x[c_] / x["ventas"]
                 ana = analistas(k, info, precio, s)
                 if fxc:
                     for c_ in ["objetivo", "objetivo_alto", "objetivo_bajo"]:
