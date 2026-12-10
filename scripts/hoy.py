@@ -131,6 +131,8 @@ def universo():
         for e in b["empresas"]:
             de[e] = b
     ideas = pd.read_csv(D / "ideas.csv", dtype=str).fillna("")
+    if "hasta" in ideas:
+        ideas = ideas[ideas["hasta"].str.strip() == ""]
     por_tk = {}
     for x in emp:
         b = de.get(x["byma"])
@@ -161,6 +163,21 @@ def mercado(px):
             out[t] = {"nombre": n, "valor": float(s.iloc[-1]), "dia": float(s.iloc[-1] / s.iloc[-2] - 1), "semana": float(s.iloc[-1] / s.iloc[-6] - 1)}
     spy = px["SPY"].dropna()
     return {"fecha": str(spy.index[-1].date()), "datos": out}
+
+
+def mapa(px, uni):
+    spy = px["SPY"].dropna()
+    out = {}
+    for t, u in uni.items():
+        if t not in px.columns:
+            continue
+        s = px[t].dropna()
+        if len(s) < 23 or s.index[-1] < spy.index[-1] - pd.Timedelta(days=4):
+            continue
+        v = [float(s.iloc[-1] / s.iloc[-2] - 1), float(s.iloc[-1] / s.iloc[-6] - 1), float(s.iloc[-1] / s.iloc[-22] - 1), float(s.iloc[-1]), float(s.iloc[-2])]
+        if all(np.isfinite(v)):
+            out[u.get("byma") or t] = [round(x, 5) for x in v[:3]] + [round(x, 4) for x in v[3:]]
+    return {"fecha": str(spy.index[-1].date()), "t": out}
 
 
 def proximos_balances(fichas):
@@ -580,6 +597,10 @@ def main():
     out = {"actualizado": AHORA.strftime("%Y-%m-%dT%H:%M:%SZ")}
     px = precios(list(uni) + list(MERCADO))
     out["mercado"] = mercado(px)
+    try:
+        out["mapa"] = mapa(px, uni)
+    except Exception as e:
+        log("mapa", e)
     prox = proximos_balances(fichas)
     out["ideas"] = ideas_calc(ideas, px, uni, fichas, prox)
     try:
@@ -587,8 +608,21 @@ def main():
         if prev["mercado"]["fecha"] > out["mercado"]["fecha"] and set(i["ticker"] for i in prev.get("ideas", [])) == set(ideas_tk):
             log("precios atrasados", out["mercado"]["fecha"], "se mantienen los de", prev["mercado"]["fecha"])
             out["mercado"], out["ideas"] = prev["mercado"], prev["ideas"]
+            if prev.get("mapa"):
+                out["mapa"] = prev["mapa"]
     except Exception as e:
         log("previo", e)
+    try:
+        mp = D / "modelo.csv"
+        if mp.exists():
+            mo = pd.read_csv(mp, dtype=str).fillna("")
+            mo = mo[mo["hasta"].str.strip() == ""]
+            de_byma = {u.get("byma"): t for t, u in uni.items()}
+            mo = pd.DataFrame({"ticker": [de_byma.get(b, b) for b in mo["ticker"]], "tipo": mo["tipo"], "desde": mo["desde"], "comentario": ""})
+            out["modelo"] = ideas_calc(mo, px, uni, fichas, prox)
+            ideas_tk += [t for t in mo["ticker"] if t not in ideas_tk]
+    except Exception as e:
+        log("modelo", e)
     try:
         out["balances"] = balances(fichas, prox, uni, ideas_tk, px)
     except Exception as e:

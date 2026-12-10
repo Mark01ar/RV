@@ -1,18 +1,20 @@
-ticker,tipo,desde,comentario
-ANET,OW,2026-11-02,
-GOOGL,OW,2026-10-29,
-ADBE,OW,2026-09-11,
-MSFT,OW,2026-09-15,
-MA,OW,2026-10-01,
-ORCL,OW,2026-11-13,
-TSM,OW,2026-11-13,
-DAL,OW,2026-11-13,
-PYPL,OW,2026-11-13,
-FSLR,OW,2026-11-13,Clave: pedidos y pronóstico 2027 en el balance del 23/2
-MSTR,UW,2026-11-13,
-INTC,UW,2026-11-13,
-CRWV,UW,2026-11-13,
-NIO,UW,2026-11-13,
-IREN,UW,2026-11-13,
-VST,UW,2026-11-13,
-MU,UW,2026-11-13,Va contra su nota: ciclo de la memoria
+ticker,tipo,desde,hasta,comentario
+ANET,OW,2026-11-02,2026-12-02,Reemplazada por el Modelo el 02/12.
+GOOGL,OW,2026-10-29,2026-12-02,Reemplazada por el Modelo el 02/12.
+ADBE,OW,2026-09-11,2026-12-02,Reemplazada por el Modelo el 02/12.
+MSFT,OW,2026-09-15,2026-12-02,Reemplazada por el Modelo el 02/12.
+MA,OW,2026-10-01,2026-12-02,Reemplazada por el Modelo el 02/12.
+PLTR,OW,2026-11-17,2026-12-02,Reemplazada por el Modelo el 02/12.
+TSM,OW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+DAL,OW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+PYPL,OW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+FSLR,OW,2026-11-13,2026-11-30,Cerrada por tendencia floja (29% debajo de la MA200). Volver a entrar si recupera la MA200 aunque sea más caro
+MSTR,UW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+INTC,UW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+CRWV,UW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+NIO,UW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+IREN,UW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+VST,UW,2026-11-13,2026-12-02,Reemplazada por el Modelo el 02/12.
+MU,UW,2026-11-13,2026-12-02,Va contra su nota: ciclo de la memoria Reemplazada por el Modelo el 02/12.
+WMT,UW,2026-12-01,2026-12-02,Cara (41x ganancia esperada): no sumar y tomar ganancia parcial. No es para estar vendido. Se refuerza si pierde la MA200 Reemplazada por el Modelo el 02/12.
+COST,UW,2026-12-01,2026-12-02,Cara (44x ganancia esperada): no sumar y tomar ganancia parcial. No es para estar vendido. Se refuerza si pierde la MA200. Primera prueba: balance del 10/12 Reemplazada por el Modelo el 02/12.

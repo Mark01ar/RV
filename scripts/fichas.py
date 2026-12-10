@@ -104,6 +104,51 @@ SEC_C = {"rev": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTa
          "cogs": ["CostOfGoodsAndServicesSold", "CostOfRevenue", "CostOfGoodsSold"], "rd": ["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"],
          "pti": ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"]}
 INST = {"ta", "ca", "cl", "eq", "cash", "cashsti", "sti", "ltd", "std"}
+SEC_TRIM = {}
+
+
+def sec_trim(g):
+    series = {}
+    for k in ("rev", "op", "ni"):
+        filas = []
+        for pri, n in enumerate(SEC_C[k]):
+            for e in g.get(n, {}).get("units", {}).get("USD", []):
+                if "start" not in e or e.get("form") not in ("10-Q", "10-Q/A", "10-K", "10-K/A"):
+                    continue
+                ini, fin = pd.Timestamp(e["start"]), pd.Timestamp(e["end"])
+                filas.append((ini, fin, (fin - ini).days, pri, pd.Timestamp(e["filed"]), float(e["val"])))
+        if not filas:
+            continue
+        d = pd.DataFrame(filas, columns=["ini", "fin", "dias", "pri", "filed", "val"]).sort_values(["pri", "filed"], ascending=[True, False])
+        d = d.groupby(["ini", "fin"], as_index=False).first()
+        q = d[(d["dias"] >= 80) & (d["dias"] <= 100)].sort_values("pri").drop_duplicates("fin").set_index("fin")["val"].to_dict()
+        a = d[(d["dias"] >= 330) & (d["dias"] <= 400)].sort_values("pri").drop_duplicates("fin").set_index("fin")["val"]
+        for fin, v in a.items():
+            if fin in q:
+                continue
+            prev = [x for x in q if fin - pd.Timedelta(days=330) < x < fin - pd.Timedelta(days=20)]
+            if len(prev) == 3:
+                q[fin] = v - sum(q[x] for x in prev)
+        series[k] = q
+    if "rev" not in series:
+        return []
+    out = []
+    for fin in sorted(series["rev"])[-16:]:
+        rev = series["rev"][fin]
+        op = series.get("op", {}).get(fin)
+        ni = series.get("ni", {}).get(fin)
+        out.append({"trimestre": fin.strftime("%Y-%m"), "ventas": rev, "ebit": op, "neto": ni,
+                    "m_ebit": op / rev if rev and op is not None else None})
+    return out
+
+
+def unir_trim(sec, yh):
+    yh = [x for x in yh if x.get("ventas")]
+    if len(sec) <= len(yh):
+        return yh
+    ys = [pd.Timestamp(x["trimestre"]) for x in yh]
+    base = [x for x in sec if all(abs((pd.Timestamp(x["trimestre"]) - y).days) > 40 for y in ys)]
+    return sorted(base + yh, key=lambda x: x["trimestre"])[-12:]
 
 
 def sec_anual(ticker, cik):
@@ -115,6 +160,10 @@ def sec_anual(ticker, cik):
     except Exception:
         return None
     g = f.get("facts", {}).get("us-gaap", {})
+    try:
+        SEC_TRIM[ticker] = sec_trim(g)
+    except Exception:
+        SEC_TRIM[ticker] = []
     out = {}
     for k, nombres in SEC_C.items():
         rows = []
@@ -142,12 +191,32 @@ def sec_anual(ticker, cik):
     sh = []
     for u, lst in f.get("facts", {}).get("dei", {}).get("EntityCommonStockSharesOutstanding", {}).get("units", {}).items():
         sh += [(pd.Timestamp(e["end"]), e.get("accn"), e.get("filed"), float(e["val"])) for e in lst]
+    prom = {}
+    for n in ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"):
+        for u, lst in g.get(n, {}).get("units", {}).items():
+            if u != "shares":
+                continue
+            for e in lst:
+                if e.get("form") not in ("10-K", "10-K/A") or e.get("fp") != "FY" or "start" not in e:
+                    continue
+                d = (pd.Timestamp(e["end"]) - pd.Timestamp(e["start"])).days
+                if 330 <= d <= 400:
+                    prom.setdefault(pd.Timestamp(e["end"]), float(e["val"]))
     df = pd.DataFrame(out)
     df = df[df.index >= df.index.max() - pd.Timedelta(days=365 * 10 + 30)]
+    s = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
     if sh:
         s = pd.DataFrame(sh, columns=["end", "accn", "filed", "v"]).groupby(["end", "accn", "filed"], dropna=False)["v"].sum().reset_index()
         s = s.sort_values(["end", "filed"]).groupby("end")["v"].last().sort_index()
-        df["sh"] = [s[s.index <= e + pd.Timedelta(days=120)].iloc[-1] if (s.index <= e + pd.Timedelta(days=120)).any() else np.nan for e in df.index]
+    def acciones(e):
+        v = s[(s.index >= e - pd.Timedelta(days=30)) & (s.index <= e + pd.Timedelta(days=120))]
+        if len(v):
+            return float(v.iloc[-1])
+        p = [x for d, x in prom.items() if abs((d - e).days) <= 20]
+        return p[0] if p else np.nan
+    df["sh"] = [acciones(e) for e in df.index]
+    if ticker.upper() == "BRK-B":
+        df["sh"] = df["sh"] * 1500
     df["fuente"] = "SEC"
     return df
 
@@ -227,14 +296,21 @@ def trimestral(k, conv):
     q = k.quarterly_income_stmt
     if q is None or q.empty:
         return []
+    try:
+        qc = k.quarterly_cashflow
+    except Exception:
+        qc = None
     out = []
     for c in sorted(q.columns)[-8:]:
         g = lambda *n: (lambda s: num(s[c]) if s is not None and c in s.index else None)(fila(q, *n))
+        h = lambda *n: (lambda s: num(s[c]) if s is not None and c in s.index else None)(fila(qc, *n)) if qc is not None and not qc.empty else None
         f = conv(pd.Timestamp(c).year) or 1
         rev, op, ni = g("Total Revenue"), g("Operating Income", "EBIT"), g("Net Income", "Net Income Common Stockholders")
+        cfo, capex = h("Operating Cash Flow"), h("Capital Expenditure")
+        fcf = (cfo + capex if capex <= 0 else cfo - capex) / f if cfo is not None and capex is not None else None
         out.append({"trimestre": pd.Timestamp(c).strftime("%Y-%m"), "ventas": rev / f if rev is not None else None,
                     "ebit": op / f if op is not None else None, "neto": ni / f if ni is not None else None,
-                    "m_ebit": op / rev if rev and op is not None else None})
+                    "m_ebit": op / rev if rev and op is not None else None, "fcf": fcf})
     return out
 
 
@@ -276,6 +352,12 @@ def analistas(k, info, precio, px):
         ee = k.earnings_estimate
         if "+1y" in ee.index:
             a["crec_eps_1y"] = num(ee.loc["+1y"].get("growth"))
+        if "0q" in ee.index:
+            a["prox_eps"] = num(ee.loc["0q"].get("avg"))
+            a["prox_eps_antes"] = num(ee.loc["0q"].get("yearAgoEps"))
+        if "0q" in ge.index:
+            a["prox_ventas"] = num(ge.loc["0q"].get("avg"))
+            a["prox_ventas_yoy"] = num(ge.loc["0q"].get("growth"))
     except Exception:
         pass
     sorp = []
@@ -357,7 +439,7 @@ def ultimo_balance(a, tr):
     if not s:
         return None
     q = tr[-1] if tr else {}
-    q4 = tr[-5] if len(tr) >= 5 else None
+    q4 = next((x for x in tr if q.get("trimestre") and 320 <= (pd.Timestamp(q["trimestre"]) - pd.Timestamp(x["trimestre"])).days <= 410), None)
     yoy = q["ventas"] / q4["ventas"] - 1 if q4 and q4.get("ventas") and q.get("ventas") else None
     sp = s.get("sorpresa")
     veredicto = None if sp is None else "Superó lo esperado" if sp > 0.02 else "No alcanzó lo esperado" if sp < -0.02 else "En línea con lo esperado"
@@ -499,7 +581,7 @@ def cedear_hist(b, ratio, s_usd, ccl_canasta):
 
 def sensibilidades(s, fac, reg):
     w = pd.DataFrame({"r": s.resample("W-FRI").last().pct_change()}).join(fac, how="inner").dropna()
-    w = w[w.index >= w.index[-1] - pd.Timedelta(days=365 * 3)]
+    w = w[w.index >= w.index[-1] - pd.Timedelta(days=548)]
     out = {}
     if len(w) < 60:
         return out
@@ -526,6 +608,33 @@ def es_banco(info):
     return info.get("sector") == "Financial Services" and any(x in ind for x in ["bank", "capital markets", "insurance", "credit services"]) and "credit services" not in ind
 
 
+def esp_ajustada(esp, ventas, pe, pe_fwd, tipo):
+    if tipo == "inmobiliaria":
+        return None, "inmobiliaria"
+    if esp is not None and ventas is not None and pe and pe_fwd and esp < -0.05 and ventas > 0.08 and 0 < pe < pe_fwd / 1.1:
+        return ventas, "no_recurrente"
+    return esp, None
+
+
+def avance_fy(ficha):
+    a, t = ficha.get("anual") or [], ficha.get("trimestral") or []
+    u = (ficha.get("ultimo_balance") or {}).get("trimestre") or (t[-1]["trimestre"] if t else None)
+    if not u:
+        return None
+    c = str((a[-1].get("cierre") if a else None) or "")
+    fin = int(c[5:7]) if len(c) >= 7 else 12
+    return round(((int(u[5:7]) - fin) % 12) / 12, 2)
+
+
+def revision(a, base, avance=None):
+    r0, r1 = a.get("rev_0y_90"), a.get("rev_+1y_90")
+    if r1 is not None and (base == "no_recurrente" or r0 is None or abs(r0) > 1):
+        return r1
+    if r0 is not None and r1 is not None and avance and (a.get("eps_0y") or 0) > 0 and (a.get("eps_+1y") or 0) > 0:
+        return (1 - avance) * r0 + avance * r1
+    return r0
+
+
 def notas_absolutas(ficha):
     an = [x for x in ficha.get("anual", []) if x.get("ventas")]
     if not an:
@@ -546,10 +655,18 @@ def notas_absolutas(ficha):
         roic = u["ebit"] * 0.79 / capital if u.get("ebit") is not None and capital > 0 else None
         ms = [x["m_ebit"] for x in an[-5:] if x.get("m_ebit") is not None]
         estab = float(np.std(ms)) if len(ms) >= 3 else None
-        det["calidad"] = {"ROIC": roic, "Margen EBIT": u.get("m_ebit"), "Margen flujo libre": u.get("m_fcf"), "Variación del margen (5 años)": estab}
+        m_eb, m_fc = u.get("m_ebit"), u.get("m_fcf")
+        q4 = [q for q in ficha.get("trimestral", []) if q.get("ventas")][-4:]
+        if len(q4) == 4 and q4[-1]["trimestre"] > (u.get("cierre") or "") and (pd.Timestamp(q4[-1]["trimestre"]) - pd.Timestamp(q4[0]["trimestre"])).days < 300:
+            v4 = sum(q["ventas"] for q in q4)
+            if v4 > 0 and all(q.get("ebit") is not None for q in q4):
+                m_eb = sum(q["ebit"] for q in q4) / v4
+            if v4 > 0 and all(q.get("fcf") is not None for q in q4):
+                m_fc = sum(q["fcf"] for q in q4) / v4
+        det["calidad"] = {"ROIC": roic, "Margen EBIT": m_eb, "Margen flujo libre": m_fc, "Variación del margen (5 años)": estab}
         cal = media([lin(roic, [(0, 1), (0.05, 4), (0.10, 6), (0.15, 7.5), (0.25, 9), (0.40, 10)]),
-                     lin(u.get("m_ebit"), [(-0.05, 1), (0, 2), (0.10, 5), (0.20, 7), (0.30, 9), (0.40, 10)]),
-                     lin(u.get("m_fcf"), [(-0.05, 1), (0, 3), (0.05, 5), (0.15, 7.5), (0.25, 9.5)]),
+                     lin(m_eb, [(-0.05, 1), (0, 2), (0.10, 5), (0.20, 7), (0.30, 9), (0.40, 10)]),
+                     lin(m_fc, [(-0.05, 1), (0, 3), (0.05, 5), (0.15, 7.5), (0.25, 9.5)]),
                      lin(estab, [(0.01, 10), (0.03, 8), (0.06, 5), (0.10, 2)]) if estab is not None else None])
         dn = (u.get("deuda") or 0) - (u.get("caja") or 0)
         lev = dn / u["ebitda"] if u.get("ebitda") and u["ebitda"] > 0 else (99 if dn > 0 else -1)
@@ -559,13 +676,26 @@ def notas_absolutas(ficha):
         sol = media([lin(lev, [(-0.01, 10), (0.5, 9), (1, 8), (2, 6), (3, 4), (4, 2.5), (6, 1)]),
                      lin(cob, [(1, 1), (2, 3), (5, 6), (10, 8), (20, 10)]) if cob is not None else (9 if dn <= 0 else None),
                      lin(cr, [(0.7, 2), (1, 5), (1.5, 7), (2, 9)])])
-    cagr = None
-    if len(an) >= 4 and an[-4]["ventas"] and an[-4]["ventas"] > 0 and u["ventas"] > 0:
-        cagr = (u["ventas"] / an[-4]["ventas"]) ** (1 / 3) - 1
+    tr = [q for q in ficha.get("trimestral", []) if q.get("ventas")]
+    def yoy(q):
+        p = next((z for z in tr if 320 <= (pd.Timestamp(q["trimestre"]) - pd.Timestamp(z["trimestre"])).days <= 410), None)
+        return q["ventas"] / p["ventas"] - 1 if p and p["ventas"] > 0 else None
+    ys = [yoy(q) for q in tr]
+    ys = [y for y in ys if y is not None]
+    ult = ys[-1] if ys else None
+    acel = ult - float(np.mean(ys[-4:-1])) if len(ys) >= 3 else None
     a = ficha.get("analistas", {})
-    det["crecimiento"] = {"Ventas, 3 años (anual)": cagr, "Ventas esperadas próximo año": a.get("crec_ventas_1y"), "Ganancia esperada próximo año": a.get("crec_eps_1y")}
+    det["crecimiento"] = {"Ventas esperadas próximo año": a.get("crec_ventas_1y"), "Ganancia esperada próximo año": a.get("crec_eps_1y"),
+                          "Ventas del último trimestre vs. año anterior": ult, "Aceleración de ventas": acel}
     pts = [(-0.10, 1), (0, 3), (0.05, 5), (0.10, 7), (0.20, 9), (0.30, 10)]
-    cre = media([lin(cagr, pts), lin(a.get("crec_ventas_1y"), pts), lin(a.get("crec_eps_1y"), [(-0.10, 1), (0, 3), (0.08, 5), (0.15, 7), (0.25, 9), (0.40, 10)])])
+    eps_ = a.get("crec_eps_1y")
+    aj_, bd_ = esp_ajustada(eps_, a.get("crec_ventas_1y"), (ficha.get("val") or {}).get("pe"), (ficha.get("val") or {}).get("pe_fwd"), ficha.get("tipo"))
+    if bd_:
+        eps_ = aj_
+    if eps_ is not None and eps_ > 1.5:
+        eps_ = None
+    cre = media([lin(a.get("crec_ventas_1y"), pts), lin(eps_ if eps_ is None or eps_ <= 1 else 1, [(-0.10, 1), (0, 3), (0.08, 5), (0.15, 7), (0.25, 9), (0.40, 10)]),
+                 lin(ult, pts), lin(acel, [(-0.15, 1.5), (-0.05, 3.5), (0, 5.5), (0.05, 7.5), (0.15, 10)])])
     return {"calidad": cal, "solidez": sol, "crecimiento": cre, "detalle": det}
 
 
@@ -689,11 +819,15 @@ def main():
                                     for c_ in ["deuda", "caja", "recompras", "dividendos", "emisiones", "sbc", "id", "m_id"]:
                                         if z.get(c_) is not None:
                                             x[c_] = z[c_]
-                                    for c_ in ["bruto", "ebit", "ebitda", "id", "m_bruto", "m_ebit", "m_id", "capex", "fcf"]:
+                                    for c_ in ["bruto", "ebit", "ebitda", "id", "m_bruto", "m_ebit", "m_id", "capex", "fcf", "acciones"]:
                                         if x.get(c_) is None and z.get(c_) is not None:
                                             x[c_] = z[c_]
                                     if x.get("fcf") is not None and x.get("sbc") is not None:
                                         x["fcf_sbc"] = x["fcf"] - x["sbc"]
+                                    if x.get("ventas"):
+                                        for m_, c_ in (("m_fcf", "fcf"), ("m_ebit", "ebit"), ("m_bruto", "bruto")):
+                                            if x.get(c_) is not None:
+                                                x[m_] = x[c_] / x["ventas"]
                 ana = analistas(k, info, precio, s)
                 if fxc:
                     for c_ in ["objetivo", "objetivo_alto", "objetivo_bajo"]:
@@ -703,6 +837,16 @@ def main():
                     an = ajustar_acciones(an, k.splits.to_dict())
                 except Exception:
                     pass
+                if t == "BRK-B":
+                    for x_ in an:
+                        if x_.get("acciones") and x_["acciones"] < 1e8:
+                            x_["acciones"] = x_["acciones"] * 1500
+                try:
+                    prev_ = json.loads((OUT / f"{t}.json").read_text()) if (OUT / f"{t}.json").exists() else {}
+                except Exception:
+                    prev_ = {}
+                if not (an and an[-1].get("ventas")) and (prev_.get("anual") or [{}])[-1].get("ventas"):
+                    an = prev_["anual"]
                 fa = factor_acciones(an)
                 hist_pe = []
                 for x_ in an:
@@ -717,6 +861,9 @@ def main():
                 ficha = {**{k_: v for k_, v in e.items()}, "descripcion": info.get("longBusinessSummary"), "web": info.get("website"),
                          "empleados": num(info.get("fullTimeEmployees")), "precio_bloque": pb, "anual": an, "trimestral": trimestral(k, conv),
                          "analistas": ana, "pe_historia": hist_pe, "posicion": posicion(k, info)}
+                ficha["trimestral"] = unir_trim(SEC_TRIM.get(t, []), ficha["trimestral"])
+                if len(ficha["trimestral"]) < 4 and len(prev_.get("trimestral") or []) > len(ficha["trimestral"]):
+                    ficha["trimestral"] = prev_["trimestral"]
                 ficha["ultimo_balance"] = ultimo_balance(ana, ficha["trimestral"])
                 ficha["pe_banda"] = banda_pe(an, s, mcap, precio)
                 ficha["dividendos"] = dividendos(k, info)
@@ -761,8 +908,15 @@ def main():
                 ficha["val"] = val
                 ficha["notas_abs"] = notas_absolutas(ficha)
                 e["proximo_balance"] = ana.get("proximo_balance")
-                e["rev90"] = ana.get("rev_0y_90")
-                e["sorpresa_media"] = media([z["sorpresa"] for z in ana.get("sorpresas", [])])
+                e["crec_eps_1y"] = ana.get("crec_eps_1y")
+                e["crec_ventas_1y"] = ana.get("crec_ventas_1y")
+                e["crec_eps_aj"], e["base_distorsionada"] = esp_ajustada(ana.get("crec_eps_1y"), ana.get("crec_ventas_1y"), val.get("pe"), val.get("pe_fwd"), tipo)
+                ana["crec_eps_aj"], ana["base_distorsionada"] = e["crec_eps_aj"], e["base_distorsionada"]
+                e["px_val"] = precio
+                ana["avance_fy"] = avance_fy(ficha)
+                e["rev90"] = revision(ana, e["base_distorsionada"], ana["avance_fy"])
+                sz_ = [max(-0.5, min(0.5, z["sorpresa"])) for z in ana.get("sorpresas", []) if z.get("sorpresa") is not None]
+                e["sorpresa_media"] = round(float(np.median(sz_)), 4) if sz_ else None
                 e["arriba_abajo"] = ((ana.get("suben_30d") or 0) - (ana.get("bajan_30d") or 0)) / max((ana.get("suben_30d") or 0) + (ana.get("bajan_30d") or 0), 1)
                 e["notas_abs"] = {k_: v for k_, v in ficha["notas_abs"].items() if k_ != "detalle"}
                 e["riesgo"] = riesgo(ficha)
@@ -774,7 +928,7 @@ def main():
             try:
                 fv = json.loads((OUT / f"{t}.json").read_text())
                 e["notas_abs"] = {c: (fv.get("notas") or {}).get(c) for c in ["calidad", "solidez", "crecimiento"]}
-                for c in ["proximo_balance", "rev90", "sorpresa_media", "arriba_abajo"]:
+                for c in ["proximo_balance", "rev90", "sorpresa_media", "arriba_abajo", "crec_eps_1y", "crec_ventas_1y", "crec_eps_aj", "base_distorsionada", "px_val"]:
                     e[c] = (previo.get(t) or {}).get(c)
                 e["proximo_balance"] = e["proximo_balance"] or (fv.get("analistas") or {}).get("proximo_balance")
                 e["riesgo"] = riesgo(fv)
@@ -820,9 +974,13 @@ def salida(lista, fichas, ccl):
     rk = lambda s_: s_.rank(pct=True)
     tend = (rk(L["mom12_1"]) + rk(L["vs_ma200"]) + rk(L["rel6m"])) / 3
     V = pd.DataFrame({t: x for t, x in L["val"].items()}).T.apply(pd.to_numeric, errors="coerce")
-    V["ey"] = 1 / V["pe"].where(V["pe"] > 0)
-    sin_dato = V["pe"].isna() & V["ev_ebitda"].isna() & V["fcf_yield"].isna()
-    V.loc[sin_dato, "ey"] = 1 / V.loc[sin_dato, "pe_fwd"].where(V.loc[sin_dato, "pe_fwd"] > 0)
+    dudoso = (V["pe"].between(0, 1, inclusive="neither") | V["pe_fwd"].between(0, 1, inclusive="neither") | (V["fcf_yield"] > 0.5) | (V["ev_ebitda"].between(0, 1, inclusive="neither")))
+    for c_ in ["pe", "pe_fwd", "ev_ebitda", "fcf_yield", "ps", "pb"]:
+        if c_ in V:
+            V.loc[dudoso, c_] = np.nan
+    V["ey"] = 1 / V["pe_fwd"].where(V["pe_fwd"] > 0)
+    sin_fwd = V["ey"].isna()
+    V.loc[sin_fwd, "ey"] = 1 / V.loc[sin_fwd, "pe"].where(V.loc[sin_fwd, "pe"] > 0)
     V["ee"] = 1 / V["ev_ebitda"].where(V["ev_ebitda"] > 0)
     V["sector"] = L["sector"]
     V["tipo"] = L["tipo"]
@@ -843,6 +1001,18 @@ def salida(lista, fichas, ccl):
         mc = (margen_ciclo(f_) if f_ else None) or {"m_ttm": None, "m_normal": None, "estado": None, "factor": 1.0, "pares": True}
         mc["bloque"] = bmap.get(L.at[t, "byma"])
         ciclo[t] = mc
+    mhist = {}
+    for t in L.index:
+        f_ = fichas.get(t)
+        if f_ is None and (OUT / f"{t}.json").exists():
+            try:
+                f_ = json.loads((OUT / f"{t}.json").read_text())
+            except Exception:
+                f_ = None
+        if f_ and L.at[t, "tipo"] not in ("banco", "cripto"):
+            mh = margen_ciclo(f_)
+            if mh:
+                mhist[t] = {"ttm": mh["m_ttm"], "normal": mh["m_normal"]}
     for t, mc in ciclo.items():
         if mc.get("pares") and mc["bloque"] == "memorias":
             fs = [m_["factor"] for m_ in ciclo.values() if m_["bloque"] == mc["bloque"] and m_["estado"] == "pico" and not m_.get("pares")]
@@ -871,8 +1041,20 @@ def salida(lista, fichas, ccl):
                 ps.append(float((col < v_ * mc["factor"]).mean()))
         if ps:
             valn[t] = float(np.mean(ps))
-    an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce")), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
-                      rk(pd.to_numeric(L["sorpresa_media"], errors="coerce"))], axis=1).mean(axis=1)
+    dy = pd.to_numeric(V.get("div_yield"), errors="coerce").fillna(0).clip(0, 0.06) if "div_yield" in V else 0
+    pef = V["pe_fwd"].where(V["pe_fwd"] > 0)
+    exg = (pef * (1.08 - dy) ** 5 / 20) ** 0.25 - 1
+    esp = pd.to_numeric(L.get("crec_eps_1y"), errors="coerce") if "crec_eps_1y" in L else pd.Series(np.nan, index=L.index)
+    if "base_distorsionada" in L:
+        aj = pd.to_numeric(L.get("crec_eps_aj"), errors="coerce")
+        bd = L["base_distorsionada"]
+        esp = esp.where(bd.isna(), aj)
+    pico = pd.Series({t_: bool((ciclo.get(t_) or {}).get("estado") == "pico") for t_ in L.index})
+    gap = (exg - esp).where((esp <= 1.5) & (pef <= 80) & ~pico.reindex(L.index).fillna(False).astype(bool) & (V["tipo"] != "cripto"))
+    vara_r = (-gap).rank(pct=True)
+    valn = pd.Series(np.where(vara_r.notna() & valn.notna(), 0.5 * valn + 0.5 * vara_r, valn), index=valn.index)
+    an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce").clip(-0.3, 0.3)), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
+                      rk(pd.to_numeric(L["sorpresa_media"], errors="coerce").clip(-0.5, 0.5))], axis=1).mean(axis=1)
     sal = []
     for t, x in L.iterrows():
         d = x.to_dict()
@@ -883,11 +1065,19 @@ def salida(lista, fichas, ccl):
               "tendencia": None if pd.isna(tend.get(t)) else round(1 + 9 * float(tend[t]), 1),
               "analistas": None if not d.get("ficha") or pd.isna(an_n.get(t)) else round(1 + 9 * float(an_n[t]), 1)}
         nt["negocio"] = media([nt["calidad"], nt["solidez"]])
-        pes = {"calidad": 25, "crecimiento": 20, "solidez": 15, "valuacion": 15, "analistas": 15, "tendencia": 10}
+        pes = {"tendencia": 30, "analistas": 20, "crecimiento": 15, "calidad": 15, "valuacion": 10, "solidez": 10}
         disp = {k_: nt[k_] for k_ in pes if nt.get(k_) is not None}
-        nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if len(disp) >= 3 else None
+        abs_ = sum(1 for k_ in ("calidad", "solidez", "crecimiento") if nt.get(k_) is not None)
+        faltan = [k_ for k_ in pes if nt.get(k_) is None and not (k_ == "valuacion" and d["tipo"] == "cripto")]
+        completa = nt.get("tendencia") is not None and nt.get("analistas") is not None and abs_ >= 2
+        nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if completa and len(disp) >= 3 else None
+        if faltan:
+            nt["faltan"] = faltan
+        if bool(dudoso.get(t, False)):
+            d["dato_dudoso"] = True
         d["notas"] = nt
         d["ciclo_val"] = ciclo.get(t)
+        d["margen_hist"] = mhist.get(t)
         d.pop("notas_abs", None)
         d = {k_: (None if isinstance(v, float) and not math.isfinite(v) else v) for k_, v in d.items()}
         sal.append(d)
@@ -896,8 +1086,10 @@ def salida(lista, fichas, ccl):
             f["notas"] = nt
             f["notas_detalle"] = f["notas_abs"].get("detalle", {})
             f["notas_detalle"]["valuacion"] = {"P/E": d["val"]["pe"], "EV/EBITDA": d["val"]["ev_ebitda"], "Flujo libre / precio": d["val"]["fcf_yield"],
-                                              "Comparado contra": f"su sector ({int(tam.get(t))} empresas)" if tam.get(t, 0) >= 5 else "todas las 125"}
+                                              "Precio exige (por año)": num(exg.get(t)), "Analistas esperan, próximo año": num(esp.get(t)),
+                                              "Comparado contra": f"su sector ({int(tam.get(t))} empresas)" if tam.get(t, 0) >= 5 else f"todas las {len(L)}"}
             f["ciclo_val"] = ciclo.get(t)
+            f["margen_hist"] = mhist.get(t)
             if (ciclo.get(t) or {}).get("ciclico") and ciclo[t]["estado"]:
                 f["notas_detalle"]["valuacion"]["Ajuste por ciclo"] = "ganancias en el pico del ciclo: se mide con margen normal" if ciclo[t]["estado"] == "pico" else "ganancias en el piso del ciclo: se mide con margen normal"
             f["notas_detalle"]["tendencia"] = {"Momentum 12-1": d["mom12_1"], "Distancia a la MA200": d["vs_ma200"], "Contra el SPY, 6 meses": d["rel6m"]}
@@ -913,6 +1105,7 @@ def salida(lista, fichas, ccl):
                 f = json.loads((OUT / f"{t}.json").read_text())
                 f["notas"] = nt
                 f["ciclo_val"] = ciclo.get(t)
+                f["margen_hist"] = mhist.get(t)
                 (OUT / f"{t}.json").write_text(json.dumps(f, ensure_ascii=False, default=lambda o: None, separators=(",", ":")).replace("NaN", "null"))
             except Exception as e:
                 print(f"{t}: no se pudo actualizar la nota de la ficha ({e})")
