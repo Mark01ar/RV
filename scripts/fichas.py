@@ -224,7 +224,7 @@ def sec_anual(ticker, cik):
 def moneda_real(k, info, conv):
     try:
         inc = k.income_stmt
-        raw = num(fila(inc, "Total Revenue").dropna().iloc[0])
+        raw = num(fila(inc, "Total Revenue", "Operating Revenue").dropna().iloc[0])
         ttm = num(info.get("totalRevenue"))
         f = conv(dt.date.today().year)
         if raw and ttm and f and f != 1:
@@ -244,7 +244,7 @@ def yahoo_anual(k, conv):
     rows = {}
     for fy in inc.columns:
         g = lambda df, *n: (lambda s: num(s[fy]) if s is not None and fy in s.index else None)(fila(df, *n))
-        rows[pd.Timestamp(fy)] = {"rev": g(inc, "Total Revenue"), "gp": g(inc, "Gross Profit"), "op": g(inc, "Operating Income", "EBIT"),
+        rows[pd.Timestamp(fy)] = {"rev": g(inc, "Total Revenue", "Operating Revenue"), "gp": g(inc, "Gross Profit"), "op": g(inc, "Operating Income", "EBIT"),
                                   "ni": g(inc, "Net Income", "Net Income Common Stockholders"), "da": g(cf, "Depreciation And Amortization", "Depreciation Amortization Depletion"),
                                   "int": g(inc, "Interest Expense"), "cfo": g(cf, "Operating Cash Flow"),
                                   "capex": (lambda v: -v if v is not None else None)(g(cf, "Capital Expenditure")),
@@ -305,7 +305,7 @@ def trimestral(k, conv):
         g = lambda *n: (lambda s: num(s[c]) if s is not None and c in s.index else None)(fila(q, *n))
         h = lambda *n: (lambda s: num(s[c]) if s is not None and c in s.index else None)(fila(qc, *n)) if qc is not None and not qc.empty else None
         f = conv(pd.Timestamp(c).year) or 1
-        rev, op, ni = g("Total Revenue"), g("Operating Income", "EBIT"), g("Net Income", "Net Income Common Stockholders")
+        rev, op, ni = g("Total Revenue", "Operating Revenue"), g("Operating Income", "EBIT"), g("Net Income", "Net Income Common Stockholders")
         cfo, capex = h("Operating Cash Flow"), h("Capital Expenditure")
         fcf = (cfo + capex if capex <= 0 else cfo - capex) / f if cfo is not None and capex is not None else None
         out.append({"trimestre": pd.Timestamp(c).strftime("%Y-%m"), "ventas": rev / f if rev is not None else None,

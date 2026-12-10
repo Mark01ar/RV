@@ -84,7 +84,7 @@ def balances(k, fin, usa):
     m = []
     if qi is not None and len(qi):
         for c in range(qi.shape[1]):
-            oi, rv = fila(qi, ["Operating Income"], c), fila(qi, ["Total Revenue"], c)
+            oi, rv = fila(qi, ["Operating Income"], c), fila(qi, ["Total Revenue", "Operating Revenue"], c)
             if oi is not None and rv:
                 m.append(oi / rv)
     d["estab_margen"] = None if (fin or len(m) < 4) else float(np.std(m[:8]))
@@ -108,7 +108,7 @@ def balances(k, fin, usa):
         cl0, cl1 = g(ab, ["Current Liabilities"], 0), g(ab, ["Current Liabilities"], 1)
         sh0, sh1 = g(ai, ["Diluted Average Shares"], 0), g(ai, ["Diluted Average Shares"], 1)
         gp0, gp1 = g(ai, ["Gross Profit"], 0), g(ai, ["Gross Profit"], 1)
-        rv0, rv1 = g(ai, ["Total Revenue"], 0), g(ai, ["Total Revenue"], 1)
+        rv0, rv1 = g(ai, ["Total Revenue", "Operating Revenue"], 0), g(ai, ["Total Revenue", "Operating Revenue"], 1)
         pruebas = []
         if ni0 is not None and ta0:
             pruebas.append(ni0 / ta0 > 0)
