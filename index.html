@@ -826,6 +826,7 @@ body[data-t="hoy"] header{display:none}
 .hy .rcol .ideas{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .hy .rcol .id{padding:12px 13px 11px}
 .hy .rcol .id .r{font-size:20px}
+.hy .id .nm .rec{color:var(--amb);font-size:11.5px}
 .hy .radar{margin-top:18px}
 .hy .radar .rg{margin-top:4px}.hy .radar .rg+.rg{margin-top:12px}
 .hy .radar h4{margin:0 0 8px;font-size:13px;color:var(--text);font-weight:600}.hy .radar h4 small{color:var(--muted);font-weight:400;margin-left:6px}
@@ -1072,7 +1073,7 @@ function hoyTab(m){
       : `<div class="r ${cls(f)}">${pct(f)}<small>${x.tipo==="UW"?(f>=0?"a favor: rinde menos que el S&P":"en contra: rinde más que el S&P"):"contra el S&P"}</small></div>`;
     const sp = x.nueva||x.sin_precio ? "" : hySpark((x.serie||[]).map(v=>x.tipo==="UW"?-v:v), f>=0?"var(--pos)":"var(--neg)");
     return `<div class="id" style="--c:${c}"><div class="t"><a data-hyt="${esc(x.ticker)}" data-hyf="narrativa">${esc(x.byma||x.ticker)}</a><span class="tg">${x.tipo}</span><span class="n">${sofa(nota,"sin")}</span></div>
-      <div class="nm">${esc(x.nombre||e?.nombre||"")} · desde ${hyFecha(x.desde)}${x.ret!=null&&!x.nueva?` · precio ${pct(x.ret)}`:""}</div>
+      <div class="nm">${esc(x.nombre||e?.nombre||"")} · desde ${hyFecha(x.desde)}${x.desde_real?` <span class="rec" title="Fecha según la reconstrucción histórica del Modelo, aproximada. El Modelo en vivo la eligió el ${hyFecha(x.desde_real)}">(reconstruido · en vivo desde ${hyFecha(x.desde_real)})</span>`:""}${x.ret!=null&&!x.nueva?` · precio ${pct(x.ret)}`:""}</div>
       <div class="rv">${rv}${sp}</div>
       ${(x.alertas||[]).length?`<div class="al">${x.alertas.slice(0,2).map(a=>esc(a[1])).join("<br>")}</div>`:""}
       ${x.comentario?`<div class="cm">${esc(x.comentario)}</div>`:""}

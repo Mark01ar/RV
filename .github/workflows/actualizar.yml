@@ -75,6 +75,9 @@ jobs:
         run: python scripts/modelo.py
         continue-on-error: true
       - if: steps.gate.outputs.correr == 'true'
+        run: python scripts/reconstruccion.py
+        continue-on-error: true
+      - if: steps.gate.outputs.correr == 'true'
         run: python scripts/seguimiento.py
         continue-on-error: true
       - if: steps.gate.outputs.correr == 'true'

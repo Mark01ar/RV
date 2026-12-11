@@ -618,8 +618,17 @@ def main():
             mo = pd.read_csv(mp, dtype=str).fillna("")
             mo = mo[mo["hasta"].str.strip() == ""]
             de_byma = {u.get("byma"): t for t, u in uni.items()}
-            mo = pd.DataFrame({"ticker": [de_byma.get(b, b) for b in mo["ticker"]], "tipo": mo["tipo"], "desde": mo["desde"], "comentario": ""})
+            try:
+                rec = json.loads((D / "reconstruccion.json").read_text())
+            except Exception:
+                rec = {}
+            real = list(mo["desde"])
+            ini = [(rec.get(tp) or {}).get(b) or d for b, tp, d in zip(mo["ticker"], mo["tipo"], mo["desde"])]
+            mo = pd.DataFrame({"ticker": [de_byma.get(b, b) for b in mo["ticker"]], "tipo": mo["tipo"], "desde": ini, "comentario": ""})
             out["modelo"] = ideas_calc(mo, px, uni, fichas, prox)
+            for x, r, i in zip(out["modelo"], real, ini):
+                if i != r:
+                    x["desde_real"] = r
             ideas_tk += [t for t in mo["ticker"] if t not in ideas_tk]
     except Exception as e:
         log("modelo", e)
