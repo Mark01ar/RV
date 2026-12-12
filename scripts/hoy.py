@@ -500,6 +500,16 @@ def juntar(items):
     return out
 
 
+FED_REG = [(r"(\d+)\+? ?bps (increase|hike)", r"Suba de \1 pb"), (r"(\d+)\+? ?bps (decrease|cut)", r"Baja de \1 pb"),
+           (r"\bno change\b", "Sin cambios"), (r"\bhike\b", "Suba"), (r"\bcut\b", "Baja"), (r"\bpause\b", "Pausa"), (r"\bhold\b", "Sin cambios")]
+
+
+def FED_ES(l):
+    for pat, rep in FED_REG:
+        l = re.sub(pat, rep, l, flags=re.I)
+    return l
+
+
 def polymarket():
     try:
         conf = pd.read_csv(D / "predicciones.csv", dtype=str).fillna("")
@@ -520,7 +530,10 @@ def polymarket():
         log("polymarket", r.buscar, len(evs), [e.get("title") for e in evs[:6]], "->", [e.get("title") for e in cand[:3]])
         if not cand:
             continue
-        ev = max(cand, key=lambda e: num(e.get("volume")) or 0)
+        if "Fed" in r.titulo:
+            ev = min(cand, key=lambda e: e.get("endDate") or "9999")
+        else:
+            ev = max(cand, key=lambda e: num(e.get("volume")) or 0)
         mks = ev.get("markets") or []
         if not mks or not all("outcomePrices" in m for m in mks):
             try:
@@ -695,7 +708,12 @@ def main():
             x["noticia"] = {"titulo": n["titulo"], "url": n["url"], "fuente": n["fuentes"][0], "fecha": n["fecha"]}
     try:
         pm = polymarket()
-        labs = [o for m in pm for o in m["opciones"] if re.search(r"(bps|increase|decrease|change|hike|cut|january|february|march|april|may|june|july|august|september|october|november|december|before|by |yes|no$)", o["label"] or "", re.I)]
+        for m in pm:
+            for o in m["opciones"]:
+                l = FED_ES(o["label"] or "")
+                if l != (o["label"] or ""):
+                    o["label_en"], o["label"] = o["label"], l
+        labs = [o for m in pm for o in m["opciones"] if "label_en" not in o and re.search(r"(bps|increase|decrease|change|hike|cut|january|february|march|april|may|june|july|august|september|october|november|december|before|by |yes|no$)", o["label"] or "", re.I)]
         tr = traducir([o["label"] for o in labs])
         for o, t in zip(labs, tr):
             o["label_en"], o["label"] = o["label"], t

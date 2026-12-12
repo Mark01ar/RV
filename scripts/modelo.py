@@ -60,6 +60,8 @@ def datos(T):
             continue
         p = DATA / "fichas" / f"{x['byma']}.json"
         if not p.exists():
+            p = DATA / "fichas" / f"{x['ticker']}.json"
+        if not p.exists():
             continue
         f = json.loads(p.read_text(encoding="utf-8"))
         cal = (f.get("notas_detalle") or {}).get("calidad") or {}

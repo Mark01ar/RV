@@ -30,6 +30,8 @@ def main():
         if x.get("tipo") in ("banco", "cripto", "etf") or x["ticker"] not in P.columns:
             continue
         p = DATA / "fichas" / f"{x['byma']}.json"
+        if not p.exists():
+            p = DATA / "fichas" / f"{x['ticker']}.json"
         sol = (x.get("notas") or {}).get("solidez")
         if not p.exists() or sol is None:
             continue

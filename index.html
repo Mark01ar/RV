@@ -981,8 +981,9 @@ const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">"
 function kpis(){
   const k = document.getElementById("kpis");
   if (!D){ k.innerHTML = "<span>Sin datos todavía</span>"; return; }
-  const f = new Date(D.actualizado).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
-  k.innerHTML = `<span>Actualizado <b>${f}</b></span><span>CCL implícito <b>${num(D.ccl,0)}</b></span>
+  const fd = x => new Date(x).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"});
+  const fe = E?.actualizado && E.actualizado > D.actualizado ? E.actualizado : D.actualizado;
+  k.innerHTML = `<span>Notas al <b>${fd(fe)}</b>${fe!==D.actualizado?` · precios al <b>${fd(D.actualizado)}</b>`:""}</span><span>CCL implícito <b>${num(D.ccl,0)}</b></span>
   <span>S&P 500 3M <b class="${cls(D.spy?.r3m)}">${pct(D.spy?.r3m)}</b></span>`;
 }
 

@@ -128,7 +128,7 @@ def descargar(tickers):
         return out
     ultimo = C.apply(lambda s: s.last_valid_index())
     tope = ultimo.max()
-    viejos = [t for t, f in ultimo.items() if f is None or (tope - f).days > 3]
+    viejos = [t for t, f in ultimo.items() if f is None or (tope - f).days > 3] + [t for t in tickers if t not in C.columns]
     for t in viejos:
         try:
             h = yf.download(t, period="10y", interval="1d", auto_adjust=True, progress=False)
@@ -142,7 +142,7 @@ def descargar(tickers):
         h.index = pd.to_datetime(h.index).tz_localize(None).normalize()
         h = h[h.index >= h.index.max() - pd.Timedelta(days=800)]
         lv = h["Close"].last_valid_index() if "Close" in h.columns else None
-        if lv is None or lv <= (ultimo.get(t) or pd.Timestamp.min):
+        if lv is None or (t in ultimo.index and ultimo.get(t) is not None and lv <= ultimo.get(t)):
             continue
         idx = out["Close"].index.union(h.index)
         for c in campos:

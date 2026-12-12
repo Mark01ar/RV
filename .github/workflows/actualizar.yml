@@ -22,7 +22,7 @@ jobs:
           import json, os, datetime as dt
           try:
               ult = dt.datetime.fromisoformat(json.load(open("data/empresas.json"))["actualizado"])
-              reciente = (dt.datetime.now(dt.timezone.utc) - ult).total_seconds() < 2 * 86400
+              reciente = (dt.datetime.now(dt.timezone.utc) - ult).total_seconds() < 12 * 3600
           except Exception:
               reciente = False
           print(f"correr={'false' if os.environ['EV'] == 'schedule' and reciente else 'true'}")

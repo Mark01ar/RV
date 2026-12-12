@@ -1,5 +1,5 @@
 titulo,buscar,patron
-Decisión de la Fed en diciembre,fed decision december,fed decision.*dec
+Próxima decisión de la Fed,fed decision,^fed decisions? (in|december|january|february|march)
 ¿Sale Jensen Huang de Nvidia?,nvidia ceo,nvidia.*ceo|ceo.*nvidia
 ¿Recesión en EE.UU. en 2027?,us recession 2027,recession.*2027
 ¿China invade Taiwán antes de fin de 2027?,china invade taiwan 2027,china invade taiwan.*2027
