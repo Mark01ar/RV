@@ -840,6 +840,17 @@ body[data-t="hoy"] header{display:none}
 @media (max-width:1400px){.hy .ks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:900px){.hy .dos2,.hy .rcols{grid-template-columns:1fr}.hy .dos2 .news,.hy .dos2 .pm{max-height:none}.hy .mov{margin-left:0}}
 @media (max-width:640px){.hy .ks{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.hy .ks>div{padding:5px 6px}.hy .ks>div>span{font-size:9px;letter-spacing:.02em}.hy .ks b{font-size:13.5px}.hy .ks>div>small,.hy .ks .sem{display:none}.hy .seg button{padding:5px 10px;font-size:12px}.hy .mctl{gap:8px}.hy .upd{font-size:11.5px;padding:4px 10px}.hy .vb{padding:5px 10px}.hy .hm2{column-width:auto;columns:1}.hy .hg .tl{grid-template-columns:repeat(5,1fr)}.hy .top h1{font-size:20px}.hy .top h1 span{display:block;margin:2px 0 0}.hy .rcol{padding:9px}.hy .rcol>h3{flex-direction:column;align-items:flex-start;gap:2px}.hy .rcol .ideas{grid-template-columns:1fr 1fr;gap:6px}.hy .rcol .id{padding:9px 9px 8px}.hy .rcol .id .t a{font-size:15px}.hy .rcol .id .nm{font-size:11px;margin-bottom:4px}.hy .rcol .id svg,.hy .rcol .id .al,.hy .rcol .id .r small,.hy .rcol .id .tg{display:none}.hy .rcol .id .r{font-size:17px}}
+.pan-sem,.pan-grid{--amb:#e8b860}
+.pan-sem{display:flex;gap:18px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--sc);border-radius:14px;padding:16px 20px;background:var(--panel);margin:10px 0 14px}
+.pan-sem .luz{display:flex;flex-direction:column;gap:6px}.pan-sem .luz i{width:16px;height:16px;border-radius:50%;background:#2a3352;display:block}
+.pan-sem .luz i.on.rojo{background:var(--neg)}.pan-sem .luz i.on.amarillo{background:var(--amb)}.pan-sem .luz i.on.verde{background:var(--pos)}
+.pan-sem .big{font-size:22px;font-weight:700}
+.pan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.pan-t{border:1px solid var(--line);border-top:3px solid var(--tc);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.pan-t span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.pan-t b{display:block;font-size:24px;margin:4px 0 2px;color:var(--tc)}
+.pan-t small{color:var(--muted);font-size:12px}.pan-t p{margin:8px 0 0;font-size:13.5px;line-height:1.4}
+.pan-b ul{margin:6px 0 0;padding-left:18px;line-height:1.6}.pan-d{margin:10px 0}
+@media (max-width:900px){.pan-grid{grid-template-columns:1fr 1fr}}@media (max-width:560px){.pan-grid{grid-template-columns:1fr}.pan-sem{flex-direction:row}}
 </style>
 </head>
 <body>
@@ -991,7 +1002,7 @@ const AREAS = [
   {t:"Hoy", s:[["hoy:mercado","Mercado"],["hoy:noticias","Noticias"],["hoy:clientes","Clientes y agenda"],["hoy:recos","Recomendaciones"]]},
   {t:"Qué comprar", s:[["lista","Ranking"],["comparar","Comparador"],["expect","Expectativas"]]},
   {t:"Empresas", s:[["empresas","Bloques y fichas"]]},
-  {t:"Mercado", s:[["macro","Macro"],["tecnico","Técnico"],["factores","Factores"]]},
+  {t:"Mercado", s:[["macro","Panorama"],["factores","Factores"]]},
   {t:"Seguimiento", s:[["seguimiento","Seguimiento"]]}
 ];
 const HSUB = ["mercado","noticias","clientes","recos"];
@@ -1304,7 +1315,7 @@ function render(){
   if (tab==="hoy") return hoyTab(m);
   if (tab==="macro") return macro(m);
   if (tab==="factores"){ if (EST.sel) return ficha(m, EST.sel); return factoresTab(m); }
-  if (tab==="tecnico"){ if (EST.sel) return ficha(m, EST.sel); return tecnicoTab(m); }
+  if (tab==="tecnico"){ if (EST.sel) return ficha(m, EST.sel); tab="macro"; return macro(m); }
   if (tab==="seguimiento"){ if (EST.sel) return ficha(m, EST.sel); return seguimientoTab(m); }
   if (tab==="expect"){ if (EST.sel) return ficha(m, EST.sel); return expectTab(m); }
   if (tab==="comparar") return comparador(m);
@@ -1761,7 +1772,8 @@ function siPasaHTML(){
   xs.sort((a,b)=>b.v-a.v);
   const nOk = xs.filter(p=>p.cl).length, vis = todo ? xs : xs.filter(p=>p.cl), pt = parTxt(fid);
   const gan = vis.filter(p=>p.v>0), pie = vis.filter(p=>p.v<0).sort((a,b)=>a.v-b.v), at = v==="bloques"?"data-bs":"data-e", que = v==="bloques"?"bloques":"empresas";
-  const mov = FX.factores.map(x=>({x, u:fUlt(x)})).filter(z=>z.u && z.u.z!=null).sort((a,b)=>Math.abs(b.u.z)-Math.abs(a.u.z)).slice(0,4);
+  const limMov = (()=>{ const d = new Date(); d.setMonth(d.getMonth()-1); return d.toISOString().slice(0,7); })();
+  const mov = FX.factores.map(x=>({x, u:fUlt(x)})).filter(z=>z.u && z.u.z!=null && z.u.mes >= limMov).sort((a,b)=>Math.abs(b.u.z)-Math.abs(a.u.z)).slice(0,4);
   const movH = `<section class="card"><h3>Lo que se está moviendo <span class="mut">· los factores que más se alejaron de un mes normal</span></h3>
     <div class="fx-mov">${mov.map(({x,u})=>`<button class="fx-mt" style="--gc:${gcol(x.grupo)}" data-ef="${x.id}" data-ed="${u.z>0?1:-1}"><span class="g">${esc(x.grupo)}</span><b>${esc(x.nombre)}</b><span class="v ${u.cambio>0?"pos":"neg"}">${fMov(x,u)}</span><span class="m">${fMes(u)} · ${nx(Math.abs(u.z),1)} veces un mes típico</span><span class="ir">Ver a quién le pega →</span></button>`).join("")}</div></section>`;
   const sel = `<section class="card"><h3>Elegí un factor <span class="mut">· al lado, cuánto se movió en el último mes</span></h3>
@@ -3382,13 +3394,51 @@ function resumenMacro(){
     <div class="rsm-b"><span class="rsm-t">Los factores que más se movieron este mes <span class="mut" style="font-weight:400;font-size:13px">· y a quién les pega</span></span>
       ${factoresMes()}</div></div>`, "main");
 }
+function panoramaHTML(tileNFCI, tileGDP, regHTML){
+  const S = M.semaforo, T = S ? SEM_TXT[S.estado] : null, I = (PIL&&PIL.indicadores)||[], V = (PIL&&PIL.valuacion)||{};
+  const g = id => I.find(x=>x.id===id);
+  const d3 = x => x && x.m3!=null ? x.valor - x.m3 : null;
+  const r3 = x => x && x.m3 ? x.valor/x.m3 - 1 : null;
+  const pts = v => v==null ? "" : `${v>=0?"+":""}${nx(v,2)} pts en 3 meses`;
+  const C = {pos:"var(--pos)", amb:"var(--amb)", neg:"var(--neg)"};
+  const fed = g("fed"), t2 = g("tasa2fed"), t10 = g("t10"), real = g("real10"), hy = g("hy"), vix = g("vix"), dxy = g("dxy"), amp = g("amplitud");
+  const tiles = [];
+  if (fed) { const e = t2?.valor; tiles.push({t:"Fed", v:`${nx(fed.valor,2)}%`, s:pts(d3(fed)), c: e>0.25?"neg":e<-0.25?"pos":"amb",
+    l: e>0.25?"El mercado espera más subas de tasa.":e<-0.25?"El mercado espera bajas de tasa.":"El mercado espera que la tasa se quede donde está."}); }
+  if (t10) { const p_ = t10.pctl10; tiles.push({t:"Tasa a 10 años", v:`${nx(t10.valor,2)}%`, s:pts(d3(t10)) + (real?` · real ${nx(real.valor,2)}%`:""), c: p_>0.8?"neg":p_<0.3?"pos":"amb",
+    l: p_>0.8?"Alta para los últimos 10 años: pesa sobre las acciones caras.":p_<0.3?"Baja: ayuda a las acciones de crecimiento.":"En un nivel intermedio."}); }
+  if (hy) { const d = d3(hy); tiles.push({t:"Crédito (high yield)", v:`${nx(hy.valor,2)}%`, s:pts(d), c: hy.valor>5.5?"neg":d>0.75?"amb":"pos",
+    l: hy.valor>5.5?"Estrés en el crédito: suele acompañar caídas.":d>0.75?"Se está tensando: cuidado con las empresas con mucha deuda.":hy.valor<3.5?"Muy tranquilo.":"Normal."}); }
+  if (vix) { tiles.push({t:"VIX (miedo)", v:nx(vix.valor,1), s:r3(vix)!=null?`${pct(r3(vix),0)} en 3 meses`:"", c: vix.valor>=30?"neg":vix.valor>=20?"amb":"pos",
+    l: vix.valor>=30?"Pánico: movimientos muy bruscos.":vix.valor>=20?"Mercado nervioso: conviene entrar en partes.":"Calma."}); }
+  if (dxy) { const r = r3(dxy); tiles.push({t:"Dólar global", v:nx(dxy.valor,1), s:r!=null?`${pct(r,1)} en 3 meses`:"", c: r>0.03?"amb":"pos",
+    l: r>0.03?"Se fortalece: viento en contra para emergentes y materias primas.":r<-0.03?"Se debilita: ayuda a emergentes y materias primas.":"Estable."}); }
+  if (V.prima!=null) { const pe = V.pe_fwd||V.pe; tiles.push({t:"Valuación del S&P", v:`${nx(pe,1)}x`, s:`rinde ${nx(V.rend_ganancias,2)}% vs bono ${nx(V.t10,2)}%`, c: V.prima<0?"neg":V.prima<1.5?"amb":"pos",
+    l: V.prima<0?"Caro contra el bono: poco margen si las ganancias decepcionan.":V.prima<1.5?"Algo caro contra el bono.":"Razonable contra el bono."}); }
+  const B = [];
+  if (S) B.push(S.estado==="rojo" ? "Semáforo en rojo: en clientes conservadores, bajar exposición en la parte indexada." : S.estado==="amarillo" ? "Semáforo en amarillo: no hace falta vender, pero no es momento de sumar riesgo en la parte indexada." : "Semáforo en verde: contexto normal para invertir.");
+  if (real && real.pctl10>0.8) B.push("Tasas reales altas: castigan más a las empresas caras que valen por lo que van a crecer. Mejor negocios que ya ganan plata que promesas.");
+  if (vix && vix.valor>=20) B.push("Volatilidad alta: para compras nuevas, entrar en dos o tres partes.");
+  if (hy && (hy.valor>5.5 || d3(hy)>0.75)) B.push("El crédito se está tensando: evitar empresas con mucha deuda (nota de solidez baja).");
+  if (dxy && r3(dxy)>0.03) B.push("Dólar fuerte: viento en contra para Brasil, China y materias primas.");
+  if (V.prima!=null && V.prima<0) B.push("El S&P está caro contra el bono: poco margen si las ganancias decepcionan.");
+  if (amp && amp.a1) { const r = amp.valor/amp.a1-1; if (r>0.03) B.push("La suba es amplia: no depende solo de las grandes tecnológicas."); else if (r<-0.03) B.push("La suba depende de pocas empresas grandes: más frágil."); }
+  const semC = S ? `<div class="pan-sem" style="--sc:${SC[S.estado]}"><div class="luz"><i class="rojo ${S.estado==="rojo"?"on":""}"></i><i class="amarillo ${S.estado==="amarillo"?"on":""}"></i><i class="verde ${S.estado==="verde"?"on":""}"></i></div>
+    <div><div class="big" style="color:${SC[S.estado]}">${T.t}</div><div class="sub">${T.d}</div>
+    <div class="sub" style="margin-top:6px"><b style="color:${S.frena?"var(--neg)":"var(--pos)"}">${S.frena?"Alarma":"OK"}</b> crecimiento ${S.frena?"se frena":"no se frena"} · <b style="color:${S.bajo?"var(--neg)":"var(--pos)"}">${S.bajo?"Alarma":"OK"}</b> S&P ${pct(S.hoy?.dist??S.dist,1)} contra su promedio de 200 ruedas${S.desde_estado?` · así desde el ${fch(S.desde_estado)}`:""}</div></div></div>` : "";
+  return `<section class="tec-top"><h2>Panorama</h2><p class="mut">¿Cómo está el mercado para comprar acciones hoy? Datos al ${new Date(M.actualizado).toLocaleDateString("es-AR")}.</p></section>
+    ${semC}
+    <div class="pan-grid">${tiles.map(x=>`<div class="pan-t" style="--tc:${C[x.c]}"><span>${x.t}</span><b>${x.v}</b><small>${x.s}</small><p>${x.l}</p></div>`).join("")}</div>
+    <section class="card pan-b"><h3>Qué significa para las carteras</h3><ul>${B.map(t=>`<li>${t}</li>`).join("")}</ul></section>
+    <details class="help pan-d"><summary>El semáforo: historia y cómo funciona</summary>${semaforoHTML()}</details>
+    <details class="help pan-d"><summary>Todos los indicadores</summary>${pilaresHTML(false)}${tileNFCI||tileGDP?sec("Otros indicadores","informativos",`<div class="pil-grid pg3">${tileNFCI}${tileGDP}</div>`):""}</details>
+    <details class="help pan-d"><summary>Régimen económico <span class="mut">· contexto, casi nunca anticipa a las acciones</span></summary>${regHTML}</details>`;
+}
 function macro(m){
   if (!M){ m.innerHTML = `<div class="empty">Todavía no hay datos macro. Corré Actions → Actualizar datos.</div>`; return; }
   if (PIL===null || !FX){ Promise.all([PIL===null?fetch("data/pilares.json?v="+Date.now()).then(r=>r.ok?r.json():{indicadores:[]}).catch(()=>({indicadores:[]})).then(j=>PIL=j):0, cargarFX()]).then(()=>{ if (tab==="macro") macro(m); }); m.innerHTML = `<p class="mut">Cargando…</p>`; return; }
   const q = M.cuadrantes[M.actual], p = M.probs[M.actual];
   const div = ["crecimiento","inflacion"].filter(g=>M.lectura[g].diverge);
-  const MT = [["resumen","Resumen"],["regimen","Régimen más probable"],["tasas","Tasas y Fed"],["credito","Crédito y amplitud"]];
-  const mt = EST.mtab || "resumen";
   const I = M.informativos || {};
   const tileGDP = I.gdpnow ? `<div class="pil"><div class="pil-h"><span>GDPNow · Fed de Atlanta<i class="inf" title="Estimación en tiempo real que se actualiza con cada dato nuevo; el PBI oficial sale un mes después del trimestre. Más de 2% es crecimiento sólido; menos de 0%, contracción. Informativo: no entra en el cálculo del régimen.">i</i></span><b style="color:${I.gdpnow.valor>=2?"var(--pos)":I.gdpnow.valor>=0?"var(--accent)":"var(--neg)"}">${I.gdpnow.valor>=0?"+":""}${nx(I.gdpnow.valor,1)}%</b></div>
     <p class="pil-l">Crecimiento estimado del PBI de EE.UU. para el ${esc(I.gdpnow.trimestre)}, anualizado.${I.gdpnow.anterior!=null?` ${esc(I.gdpnow.trim_anterior)}: ${I.gdpnow.anterior>=0?"+":""}${nx(I.gdpnow.anterior,1)}%.`:""}</p>
@@ -3397,11 +3447,7 @@ function macro(m){
   const tileNFCI = n_ ? `<div class="pil"><div class="pil-h"><span>Condiciones financieras · Fed de Chicago<i class="inf" title="Resume tasas, spreads, volatilidad y acceso al financiamiento. Negativo: conseguir plata es más fácil que lo normal. Si sube rápido, suele anticipar problemas para la economía y para las acciones más especulativas.">i</i></span><b style="color:${n_.valor<0?"var(--pos)":"var(--neg)"}">${n_.valor>=0?"+":""}${nx(n_.valor,2)}</b></div>
     <p class="pil-l">${n_.valor<0?"Más laxas":"Más ajustadas"} que el promedio histórico; en 3 meses se ${n_.cambio_13s>0?"endurecieron":"relajaron"} (${n_.cambio_13s>=0?"+":""}${nx(n_.cambio_13s,2)}). Dato al ${esc(n_.fecha)}.</p>
     </div>` : "";
-  let cuerpo = "";
-  if (mt==="resumen") cuerpo = resumenMacro();
-  else if (mt==="tasas") cuerpo = PIL ? sec("Tasas y Fed","",`<div class="pil-grid pg3">${PIL.indicadores.filter(x=>x.pilar==="tasas").map(pilarCard).join("")}</div>`) : "";
-  else if (mt==="credito") cuerpo = pilaresHTML(true, tileNFCI);
-  else cuerpo = `<section class="fgrid" style="align-items:start">
+  const regHTML = `<section class="fgrid" style="align-items:start">
       ${sec("Dónde está EE.UU.","el punto blanco es hoy; los grises, los 6 meses anteriores",cuadSVG())}
       ${sec("Régimen más probable",`confirmado · ${M.duracion} ${M.duracion===1?"mes":"meses"} seguidos`,`<div class="big" style="color:${QC[M.actual]};font-size:28px;font-weight:700">${esc(q.nombre)}</div>
         <div class="sub">Probabilidad hoy ${Math.round(p*100)}% · actualizado ${new Date(M.actualizado).toLocaleDateString("es-AR")}</div>
@@ -3431,8 +3477,7 @@ function macro(m){
     <details class="help" style="margin:0 0 14px"><summary>Ver los indicadores de crecimiento e inflación que definen el régimen</summary><div class="ejes" style="margin-top:12px">${tablaEje("crecimiento")}${tablaEje("inflacion")}</div></details>
     ${tileGDP?sec("Otro indicador de crecimiento","informativo",`<div class="pil-grid pg3">${tileGDP}</div>`):""}
     ${sec("Régimen mes a mes","",`${bandaSVG()}<div class="sub" style="margin-top:6px">${["CSI","REC","EST","DES"].map(k=>`<span style="color:${QC[k]}">■</span> ${esc(M.cuadrantes[k].nombre)}`).join(" &nbsp; ")}</div>`)}`;
-  m.innerHTML = `<div class="ftabs mtabs">${MT.map(([k,t])=>`<button class="${k===mt?"on":""}" data-mt="${k}">${t}</button>`).join("")}</div>${cuerpo}`;
-  m.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{ EST.mtab=b.dataset.mt; window.scrollTo(0,0); macro(m); });
+  m.innerHTML = panoramaHTML(tileNFCI, tileGDP, regHTML);
   const ie = document.getElementById("iresc"); if (ie) ie.onclick = e => { e.preventDefault(); EST.fvista="si"; tab="factores"; navegar(); window.scrollTo(0,0); render(); };
   m.querySelectorAll("[data-e2]").forEach(b=>b.onclick=(ev)=>{ ev.preventDefault(); EST.sel=b.dataset.e2; EST.ftab="sensib"; EST.bloque=null; EST.vista=null; tab="empresas"; navegar(); window.scrollTo(0,0); render(); });
   m.querySelectorAll("[data-irb2]").forEach(b=>b.onclick=()=>{ EST.bloque=b.dataset.irb2; EST.sel=null; EST.vista=null; tab="empresas"; navegar(); window.scrollTo(0,0); render(); });

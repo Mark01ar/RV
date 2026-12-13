@@ -100,6 +100,10 @@ def main():
                 return "Muy bajo: el mercado de crédito está tranquilo y paga poco por el riesgo. Poco colchón si algo sale mal."
             if v > 5.5:
                 return "Alto: el mercado de crédito muestra estrés. Suele acompañar caídas de las acciones."
+            a3 = atras(s.dropna(), 91)
+            d = v - a3 if a3 is not None else 0
+            if d > 0.75:
+                return f"Subió {d:.2f} puntos en 3 meses: el crédito se está tensando. Todavía no es estrés, pero conviene mirarlo."
             return "En niveles normales."
         add(ficha("hy", "credito", "Spread de bonos high yield", "%", f["BAMLH0A0HYM2"],
                   "Cuánto más que el Tesoro pagan las empresas de peor calificación. Sube rápido cuando el mercado se asusta.", lec))
