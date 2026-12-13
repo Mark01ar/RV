@@ -439,6 +439,8 @@ def ultimo_balance(a, tr):
     if not s:
         return None
     q = tr[-1] if tr else {}
+    if q.get("trimestre") and (pd.Timestamp(s["fecha"]) - pd.Timestamp(q["trimestre"] + "-01")).days > 125:
+        q = {}
     q4 = next((x for x in tr if q.get("trimestre") and 320 <= (pd.Timestamp(q["trimestre"]) - pd.Timestamp(x["trimestre"])).days <= 410), None)
     yoy = q["ventas"] / q4["ventas"] - 1 if q4 and q4.get("ventas") and q.get("ventas") else None
     sp = s.get("sorpresa")
@@ -448,6 +450,8 @@ def ultimo_balance(a, tr):
     partes = []
     if s.get("eps") is not None and s.get("estimado") is not None:
         partes.append(f"Ganó {f(s['eps'])} por acción contra {f(s['estimado'])} esperado" + (f": {veredicto.lower()} por {f(abs(sp) * 100, 1)}%." if sp is not None and veredicto != "En línea con lo esperado" else ", en línea con lo esperado."))
+    if not q and tr:
+        partes.append("Las cifras completas del trimestre todavía no están publicadas.")
     if yoy is not None:
         t = f"Ventas del trimestre {pc(yoy, 0)} contra el mismo trimestre del año anterior"
         if q.get("m_ebit") is not None and q4 and q4.get("m_ebit") is not None:
@@ -623,7 +627,15 @@ def avance_fy(ficha):
         return None
     c = str((a[-1].get("cierre") if a else None) or "")
     fin = int(c[5:7]) if len(c) >= 7 else 12
-    return round(((int(u[5:7]) - fin) % 12) / 12, 2)
+    m = int(u[5:7])
+    s = ((ficha.get("analistas") or {}).get("sorpresas") or [{}])[0].get("fecha")
+    if s:
+        lim = pd.Timestamp(s) - pd.Timedelta(days=10)
+        ult = max((pd.Timestamp(year=y, month=mm, day=1) for y in (lim.year - 1, lim.year) for mm in range(1, 13)
+                   if (mm - fin) % 3 == 0 and pd.Timestamp(year=y, month=mm, day=1) <= lim), default=None)
+        if ult is not None and ult > pd.Timestamp(u + "-01"):
+            m = ult.month
+    return round(((m - fin) % 12) / 12, 2)
 
 
 def revision(a, base, avance=None):

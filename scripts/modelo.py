@@ -1,5 +1,6 @@
 import csv
 import json
+import pandas as pd
 import sys
 import datetime as dt
 from pathlib import Path
@@ -37,7 +38,15 @@ def avance_fy(f):
         return None
     c = str((a[-1].get("cierre") if a else None) or "")
     fin = int(c[5:7]) if len(c) >= 7 else 12
-    return ((int(u[5:7]) - fin) % 12) / 12
+    m = int(u[5:7])
+    s = ((f.get("analistas") or {}).get("sorpresas") or [{}])[0].get("fecha")
+    if s:
+        lim = pd.Timestamp(s) - pd.Timedelta(days=10)
+        ult = max((pd.Timestamp(year=y, month=mm, day=1) for y in (lim.year - 1, lim.year) for mm in range(1, 13)
+                   if (mm - fin) % 3 == 0 and pd.Timestamp(year=y, month=mm, day=1) <= lim), default=None)
+        if ult is not None and ult > pd.Timestamp(u + "-01"):
+            m = ult.month
+    return ((m - fin) % 12) / 12
 
 
 def revision(f, base):

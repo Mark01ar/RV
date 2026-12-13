@@ -2685,7 +2685,10 @@ function emaFlechas(e){
 }
 
 let SEG = null, NPV = 0;
+let CTL = null;
 async function seguimientoTab(m){
+  if (CTL===null){ try{ const r = await fetch("data/control.json?v="+Date.now()); CTL = r.ok ? await r.json() : {}; }catch(e){ CTL = {}; } }
+  m.onclick = ev => { const a = ev.target.closest(".ctl [data-hyt]"); if (!a) return; ev.preventDefault(); const e = hyEmp(a.dataset.hyt); if (!e) return; EST.sel=e.ticker; EST.ftab="resumen"; EST.bloque=null; EST.vista=null; tab="empresas"; navegar(); window.scrollTo(0,0); render(); };
   if (!SEG){ m.innerHTML = `<p class="mut">Cargando…</p>`; try{ const r = await fetch("data/seguimiento.json?v="+Date.now()); SEG = r.ok ? await r.json() : {}; }catch(e){ SEG = {}; } }
   const rk = SEG.ranking || {}, A = rk.acumulado || {}, S = rk.serie || [], I = SEG.ideas || [], MO = SEG.modelo || [];
   const sem = rk.semanas || 0;
@@ -2728,6 +2731,12 @@ async function seguimientoTab(m){
     <div><span>Promedio de todas</span><b class="${cls(A.todas)}">${pct(A.todas,1)}</b><small>S&P 500: ${pct(A.spy,1)}</small></div>
   </div>
   <section class="fgrid">
+    ${(()=>{ const it = (CTL&&CTL.items)||[]; if (!it.length) return "";
+      const TT = {salto:"Nota con salto grande",margen:"Margen de 12 meses muy distinto del anual",hueco:"Trimestre faltante",pendiente:"Balance anunciado, cifras pendientes",dudoso:"Datos dudosos",sin_ficha:"Sin ficha"};
+      const grupos = Object.keys(TT).map(k=>[k,it.filter(z=>z.tipo===k)]).filter(([k,l])=>l.length);
+      return `<details class="card ctl" style="grid-column:1/-1"><summary><h3 style="display:inline">Datos para revisar <span class="mut">· ${it.length} avisos · control automático del ${fch2(CTL.fecha)}</span></h3></summary>
+        <p class="mut small" style="margin:6px 0 10px">Cada sábado se marcan los números que conviene mirar antes de usarlos con un cliente: no son errores seguros, son casos raros. Tocá un ticker para abrir su ficha.</p>
+        ${grupos.map(([k,l])=>`<h4 style="margin:10px 0 4px;font-size:13px">${TT[k]} <span class="mut">(${l.length})</span></h4><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.5">${l.map(z=>`<li><a href="#" data-hyt="${esc(z.byma)}"><b>${esc(z.byma)}</b></a> · <span class="mut">${esc(z.texto)}</span></li>`).join("")}</ul>`).join("")}</details>`; })()}
     <div class="card" style="grid-column:1/-1"><h3>Rendimiento acumulado desde la primera foto</h3>${graf}
       <p class="mut small" style="margin-top:8px">Cada semana se arman cinco grupos según ${SEG.fuente==="lista"?"la nota general":"el puntaje de factores"} de ese momento y se mide cuánto rindió cada grupo (promedio simple, precio en dólares de la acción en EE.UU.) hasta la foto siguiente. Las semanas se van encadenando. Si el sistema sirve, el mejor 20% le tiene que ganar al peor 20% de forma consistente, en meses buenos y malos. La referencia es el promedio de todas las empresas del universo (mismo nivel de riesgo), no el S&P 500: como la mayoría de los CEDEARs son más agresivos que el índice, en meses malos todo el universo rinde peor que el S&P y en meses buenos, mejor. El S&P queda como dato para saber si convenía directamente indexarse.</p></div>
     <div class="card"><h3>Los cinco grupos</h3><table class="tlad"><thead><tr><td class="l mut">Grupo</td><td class="mut">Acumulado</td><td class="mut">vs. promedio</td></tr></thead><tbody>${qrows}</tbody></table>
