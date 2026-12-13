@@ -864,6 +864,13 @@ def main():
                 ficha["trimestral"] = unir_trim(SEC_TRIM.get(t, []), ficha["trimestral"])
                 if len(ficha["trimestral"]) < 4 and len(prev_.get("trimestral") or []) > len(ficha["trimestral"]):
                     ficha["trimestral"] = prev_["trimestral"]
+                tq = ficha["trimestral"]
+                malos = set()
+                for i in range(1, len(tq) - 1):
+                    a_, q_, b_ = (tq[i - 1].get("ventas") or 0), (tq[i].get("ventas") or 0), (tq[i + 1].get("ventas") or 0)
+                    if a_ > 1e8 and b_ > 1e8 and max(a_, b_) < 1.5 * min(a_, b_) and (q_ > 3 * max(a_, b_) or q_ < min(a_, b_) / 3):
+                        malos.add(i)
+                ficha["trimestral"] = [q for i, q in enumerate(tq) if i not in malos]
                 ficha["ultimo_balance"] = ultimo_balance(ana, ficha["trimestral"])
                 ficha["pe_banda"] = banda_pe(an, s, mcap, precio)
                 ficha["dividendos"] = dividendos(k, info)
