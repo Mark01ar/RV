@@ -1,29 +1,3 @@
-data912 SPY: 'Series' object has no attribute 'normalize'
-data912 SPY: 'Series' object has no attribute 'normalize'
-data912 SPY: 'Series' object has no attribute 'normalize'
-data912 QQQ: 'Series' object has no attribute 'normalize'
-data912 QQQ: 'Series' object has no attribute 'normalize'
-data912 QQQ: 'Series' object has no attribute 'normalize'
-data912 EEM: 'Series' object has no attribute 'normalize'
-data912 EEM: 'Series' object has no attribute 'normalize'
-data912 EEM: 'Series' object has no attribute 'normalize'
-data912 DIA: 'Series' object has no attribute 'normalize'
-data912 DIA: 'Series' object has no attribute 'normalize'
-data912 DIA: 'Series' object has no attribute 'normalize'
-data912 IWM: 'Series' object has no attribute 'normalize'
-data912 IWM: 'Series' object has no attribute 'normalize'
-data912 IWM: 'Series' object has no attribute 'normalize'
-data912 XLE: 'Series' object has no attribute 'normalize'
-data912 XLE: 'Series' object has no attribute 'normalize'
-data912 XLE: 'Series' object has no attribute 'normalize'
-data912 XLF: 'Series' object has no attribute 'normalize'
-data912 XLF: 'Series' object has no attribute 'normalize'
-data912 XLF: 'Series' object has no attribute 'normalize'
-series: '>=' not supported between instances of 'numpy.ndarray' and 'Timestamp'
 empresas: 138 · tecnologia 56
 etfs: 59 · sin holdings: ['ETHA', 'GLD', 'GSG', 'IBIT', 'SH', 'SLV', 'SPXL', 'USO', 'VXX']
-Traceback (most recent call last):
-  File "/home/runner/work/RV/RV/tmp/series.py", line 13, in <module>
-    s = json.load(open("tmp/out/series.json"))
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'tmp/out/series.json'
+series: 501 fechas desde 2025-01-02 · mep 501 · ccl 501 · vacías [('GLD', ['ars']), ('RSP', ['ars']), ('XLB', ['ars']), ('XLC', ['ars']), ('XLI', ['ars']), ('XLK', ['ars']), ('XLP', ['ars']), ('XLRE', ['ars']), ('XLU', ['ars']), ('XLV', ['ars']), ('XLY', ['ars'])]
