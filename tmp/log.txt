@@ -1,2 +1,1 @@
-/home/runner/work/RV/RV/tmp/series.py:12: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
-  ts=[datetime.datetime.utcfromtimestamp(x).strftime("%Y-%m-%d") for x in d["t"]]
+mensuales: 501 tickers · 25 fechas ['2024-12-30']..['2026-11-30', '2026-12-11'] · cambios 12 · sin datos 13 · con huecos 391
