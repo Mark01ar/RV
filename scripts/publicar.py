@@ -192,7 +192,7 @@ def en_pesos(vivo):
     out = []
     for t, c in vivo.items():
         base = t[:-2] if t[-2:] in (".C", ".D") else t[:-1] if t[-1:] in ("C", "D") else None
-        if base and base in vivo and c and vivo[base] and c < vivo[base] / 100:
+        if base and c and ((base in vivo and vivo[base] and c < vivo[base] / 100) or c < 100):
             continue
         out.append(t)
     return sorted(out)

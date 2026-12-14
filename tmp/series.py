@@ -15,3 +15,4 @@ with open("tmp/out/resumen.txt", "w") as o:
     print("otros_huecos", {t: sum(x is None for x in v) for t, v in d["precios"].items() if None in v and not (v[11] is not None and v[10] is None)}, file=o)
     for c in d["cambios_ratio"]:
         print(c, file=o)
+    print("SUF", sorted(t for t in d["precios"] if t[-1:] in "CD"), file=o)
