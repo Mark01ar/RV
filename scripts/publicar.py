@@ -153,6 +153,28 @@ def series():
     def lista(s, dec=4):
         s = s.reindex(fechas)
         return [None if pd.isna(v) else round(float(v), dec) for v in s]
+    try:
+        prev = json.loads((OUT / "series.json").read_text(encoding="utf-8"))
+        pf = prev.get("fechas") or []
+        for t in SERIES:
+            pa = ((prev.get("series") or {}).get(t) or {}).get("ars") or []
+            viejo = pd.Series({pd.Timestamp(f): v for f, v in zip(pf, pa) if v is not None}, dtype=float)
+            if len(viejo):
+                ars[t] = ars[t].combine_first(viejo) if len(ars[t]) else viejo
+    except Exception:
+        pass
+    faltan = [t for t in SERIES if not len(ars[t]) or ars[t].index.max() < max((s.index.max() for s in ars.values() if len(s)), default=pd.Timestamp(DESDE))]
+    ref = ars.get("SPY")
+    if faltan and ref is not None and len(ref):
+        try:
+            vivo = {x.get("symbol"): x.get("c") for x in requests.get(f"{D912}/live/arg_cedears", headers=WEB, timeout=40).json() if isinstance(x, dict) and x.get("c")}
+            ult = ref.index.max()
+            for t in faltan:
+                if vivo.get(t):
+                    ars[t] = pd.concat([ars[t][ars[t].index != ult], pd.Series({ult: float(vivo[t])})]).sort_index()
+        except Exception as e:
+            print(f"data912 live: {e}", file=sys.stderr)
+    fechas = sorted(set(fechas) | {f for s in ars.values() for f in s.index if f >= ini})
     m, c = lista(mep, 2), lista(ccl, 2)
     canje = [round(b / a - 1, 4) if a and b else None for a, b in zip(m, c)]
     out = {"actualizado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "desde": DESDE,
