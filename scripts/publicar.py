@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import sys
 import time
@@ -109,10 +110,12 @@ def etfs():
     print(f"etfs: {len(out)} · sin holdings: {sin_h}")
 
 
-def d912(sym):
+def d912(sym, tipo="cedears"):
     for i in range(3):
         try:
-            r = requests.get(f"{D912}/historical/cedears/{sym}", headers=WEB, timeout=40)
+            r = requests.get(f"{D912}/historical/{tipo}/{sym}", headers=WEB, timeout=40)
+            if r.ok and isinstance(r.json(), dict) and "Error" in r.json():
+                break
             if r.ok:
                 d = r.json()
                 if isinstance(d, dict):
@@ -185,9 +188,143 @@ def series():
     print(f"series: {len(fechas)} fechas desde {out['fechas'][0] if fechas else None} · mep {sum(v is not None for v in m)} · ccl {sum(v is not None for v in c)} · vacías {[(t, v) for t, v in vac.items() if v]}")
 
 
+def en_pesos(vivo):
+    out = []
+    for t, c in vivo.items():
+        base = t[:-2] if t[-2:] in (".C", ".D") else t[:-1] if t[-1:] in ("C", "D") else None
+        if base and base in vivo and c and vivo[base] and c < vivo[base] / 100:
+            continue
+        out.append(t)
+    return sorted(out)
+
+
+def fmt_ratio(x):
+    if x is None:
+        return None
+    x = round(float(x), 2)
+    return int(round(x)) if abs(x - round(x)) < 0.05 * max(1, x) else x
+
+
+def cambios(t, s, ratio_hoy, tus):
+    import yfinance as yf
+    s = s.sort_index()
+    r = s / s.shift(1)
+    cand = [(f, s.index[i - 1], float(r.iloc[i])) for i, f in enumerate(s.index) if i and (r.iloc[i] < 0.6 or r.iloc[i] > 1.6)]
+    if not cand:
+        return []
+    u = None
+    if tus:
+        try:
+            u = yf.download(tus, start=(cand[0][1] - pd.Timedelta(days=10)).strftime("%Y-%m-%d"), interval="1d", auto_adjust=False, progress=False)["Close"]
+            if isinstance(u, pd.DataFrame):
+                u = u.iloc[:, 0]
+            u.index = pd.to_datetime(u.index).normalize()
+            u = u.dropna()
+        except Exception:
+            u = None
+    res = []
+    for f, fa, x in cand:
+        ur = None
+        if u is not None and len(u):
+            a, b = u[u.index <= fa], u[u.index <= f]
+            if len(a) and len(b):
+                ur = float(b.iloc[-1] / a.iloc[-1])
+        fac = x / ur if ur else x
+        if abs(math.log(fac)) < 0.25:
+            continue
+        res.append({"ticker": t, "fecha": f.strftime("%Y-%m-%d"), "precio_antes": round(float(s[fa]), 2), "precio_despues": round(float(s[f]), 2),
+                    "factor": round(fac, 4), "confirmado_usd": ur is not None})
+    despues = ratio_hoy
+    for c in reversed(res):
+        antes = despues * c["factor"] if despues else None
+        c["antes"], c["despues"] = fmt_ratio(antes), fmt_ratio(despues)
+        despues = c["antes"]
+    return res
+
+
+def mensuales():
+    ini = pd.Timestamp("2024-12-01")
+    vivo = {}
+    for tipo, url in (("cedears", "arg_cedears"), ("stocks", "arg_stocks")):
+        try:
+            d = requests.get(f"{D912}/live/{url}", headers=WEB, timeout=60).json()
+            vivo[tipo] = {x["symbol"]: x.get("c") for x in d if isinstance(x, dict) and x.get("symbol")}
+        except Exception as e:
+            print(f"data912 live {url}: {e}", file=sys.stderr)
+            vivo[tipo] = {}
+    U = pd.read_csv(DATA / "universo_rv.csv", dtype=str).fillna("")
+    rat = {r["byma"]: ratio_num(r["ratio"]) for _, r in U.iterrows()}
+    tus = {r["byma"]: r["ticker_us"] for _, r in U.iterrows() if r["ticker_us"]}
+    tickers = {t: "cedears" for t in en_pesos(vivo["cedears"])}
+    for t in U.loc[U["estado"] == "INCLUIDO", "byma"]:
+        tickers.setdefault(t, "cedears")
+    for t in en_pesos(vivo["stocks"]):
+        tickers.setdefault(t, "stocks")
+    hist, cr = {}, []
+    for t, tipo in tickers.items():
+        s = d912(t, tipo)
+        s = s[s > 0]
+        hist[t] = s[s.index >= ini - pd.Timedelta(days=10)]
+        if len(hist[t]):
+            try:
+                cr += cambios(t, hist[t][hist[t].index >= ini], rat.get(t) if tipo == "cedears" else None,
+                              (tus.get(t) or t.replace(".", "-")) if tipo == "cedears" else None)
+            except Exception as e:
+                print(f"cambios {t}: {e}", file=sys.stderr)
+        time.sleep(0.2)
+    dias = sorted({f for s in hist.values() for f in s.index if f >= ini})
+    try:
+        prev = json.loads((OUT / "precios_mensuales.json").read_text(encoding="utf-8"))
+    except Exception:
+        prev = {}
+    ult = max(dias) if dias else pd.Timestamp.today().normalize()
+    meses = pd.period_range(ini, ult, freq="M")
+    cortes = []
+    for m in meses:
+        dm = [f for f in dias if f.to_period("M") == m]
+        if dm:
+            cortes.append((m, max(dm)))
+    if cortes and cortes[-1][1] == ult and (ult + pd.offsets.BMonthEnd(0)) != ult:
+        cerrado = cortes[:-1]
+        fechas = [f for _, f in cerrado] + [ult]
+    else:
+        fechas = [f for _, f in cortes]
+    pf = prev.get("fechas") or []
+    precios = {}
+    sin = []
+    for t in tickers:
+        s = hist[t]
+        fila = []
+        for f in fechas:
+            w = s[(s.index <= f) & (s.index.to_period("M") == f.to_period("M"))]
+            fila.append(round(float(w.iloc[-1]), 4) if len(w) else None)
+        if fila and fila[-1] is None and vivo.get(tickers[t], {}).get(t):
+            fila[-1] = float(vivo[tickers[t]][t])
+        pv = (prev.get("precios") or {}).get(t) or []
+        viejo = {}
+        for k, v in sorted(zip(pf, pv)):
+            if v is not None:
+                viejo[k[:7]] = v
+        for i, f in enumerate(fechas):
+            if fila[i] is None and viejo.get(f.strftime("%Y-%m")) is not None:
+                fila[i] = viejo[f.strftime("%Y-%m")]
+        if not any(v is not None for v in fila):
+            sin.append(t)
+            continue
+        precios[t] = fila
+    out = {"actualizado": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+           "fechas": [f.strftime("%Y-%m-%d") for f in fechas],
+           "tipos": {t: ("cedear" if tickers[t] == "cedears" else "accion_arg") for t in precios},
+           "precios": precios, "cambios_ratio": sorted(cr, key=lambda c: (c["fecha"], c["ticker"])), "sin_datos": sorted(sin)}
+    (OUT / "precios_mensuales.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    inc = [t for t, v in precios.items() if sum(x is None for x in v)]
+    print(f"mensuales: {len(precios)} tickers · {len(fechas)} fechas {out['fechas'][:1]}..{out['fechas'][-2:]} · cambios {len(cr)} · sin datos {len(sin)} · con huecos {len(inc)}")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (empresas, etfs, series):
+    pasos = {"empresas": empresas, "etfs": etfs, "series": series, "mensuales": mensuales}
+    for f in [pasos[a] for a in sys.argv[1:] if a in pasos] or pasos.values():
         try:
             f()
         except Exception as e:
