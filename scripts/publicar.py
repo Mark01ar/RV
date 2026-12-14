@@ -212,8 +212,13 @@ def cambios(t, s, ratio_hoy, tus):
     cand = [(f, s.index[i - 1], float(r.iloc[i])) for i, f in enumerate(s.index) if i and (r.iloc[i] < 0.6 or r.iloc[i] > 1.6)]
     if not cand:
         return []
-    u = None
+    u, spl = None, pd.Series(dtype=float)
     if tus:
+        try:
+            spl = yf.Ticker(tus).splits
+            spl.index = pd.to_datetime(spl.index).tz_localize(None).normalize()
+        except Exception:
+            spl = pd.Series(dtype=float)
         try:
             u = yf.download(tus, start=(cand[0][1] - pd.Timedelta(days=10)).strftime("%Y-%m-%d"), interval="1d", auto_adjust=False, progress=False)["Close"]
             if isinstance(u, pd.DataFrame):
@@ -232,11 +237,21 @@ def cambios(t, s, ratio_hoy, tus):
         fac = x / ur if ur else x
         if abs(math.log(fac)) < 0.25:
             continue
-        res.append({"ticker": t, "fecha": f.strftime("%Y-%m-%d"), "precio_antes": round(float(s[fa]), 2), "precio_despues": round(float(s[f]), 2),
-                    "factor": round(fac, 4), "confirmado_usd": ur is not None})
+        sp = spl[(spl.index >= fa - pd.Timedelta(days=4)) & (spl.index <= f + pd.Timedelta(days=4))] if len(spl) else spl
+        if len(sp) and abs(math.log(x * float(sp.iloc[-1]))) < 0.25:
+            tipo, fac = "split_subyacente", x
+        elif tus:
+            tipo = "ratio"
+        else:
+            tipo = "split"
+        res.append({"ticker": t, "fecha": f.strftime("%Y-%m-%d"), "tipo": tipo, "precio_antes": round(float(s[fa]), 2), "precio_despues": round(float(s[f]), 2),
+                    "factor": round(fac, 4)})
     despues = ratio_hoy
     for c in reversed(res):
-        antes = despues * c["factor"] if despues else None
+        if c["tipo"] == "split":
+            c["antes"] = c["despues"] = None
+            continue
+        antes = despues * c["factor"] if despues and c["tipo"] == "ratio" else despues
         c["antes"], c["despues"] = fmt_ratio(antes), fmt_ratio(despues)
         despues = c["antes"]
     return res
@@ -278,6 +293,7 @@ def mensuales():
     except Exception:
         prev = {}
     ult = max(dias) if dias else pd.Timestamp.today().normalize()
+    finde = pd.Timestamp.now(tz="America/Argentina/Buenos_Aires").weekday() >= 5
     meses = pd.period_range(ini, ult, freq="M")
     cortes = []
     for m in meses:
@@ -298,7 +314,7 @@ def mensuales():
         for f in fechas:
             w = s[(s.index <= f) & (s.index.to_period("M") == f.to_period("M"))]
             fila.append(round(float(w.iloc[-1]), 4) if len(w) else None)
-        if fila and fila[-1] is None and vivo.get(tickers[t], {}).get(t):
+        if fila and fila[-1] is None and finde and vivo.get(tickers[t], {}).get(t):
             fila[-1] = float(vivo[tickers[t]][t])
         pv = (prev.get("precios") or {}).get(t) or []
         viejo = {}
