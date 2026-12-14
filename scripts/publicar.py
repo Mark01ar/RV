@@ -121,12 +121,12 @@ def d912(sym):
                 cf = next((c for c in ("date", "fecha", "d") if c in df.columns), None)
                 cc = next((c for c in ("c", "close", "cierre") if c in df.columns), None)
                 if cf and cc:
-                    s = pd.Series(pd.to_numeric(df[cc], errors="coerce").values, index=pd.to_datetime(df[cf], errors="coerce").normalize())
+                    s = pd.Series(pd.to_numeric(df[cc], errors="coerce").values, index=pd.DatetimeIndex(pd.to_datetime(df[cf], errors="coerce")).normalize())
                     return s[~s.index.isna()].dropna().groupby(level=0).last()
         except Exception as e:
             print(f"data912 {sym}: {e}", file=sys.stderr)
         time.sleep(3)
-    return pd.Series(dtype=float)
+    return pd.Series(dtype=float, index=pd.DatetimeIndex([]))
 
 
 def dolar(casa):
@@ -136,7 +136,7 @@ def dolar(casa):
         return s.groupby(level=0).last().sort_index()
     except Exception as e:
         print(f"dolar {casa}: {e}", file=sys.stderr)
-        return pd.Series(dtype=float)
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([]))
 
 
 def series():
