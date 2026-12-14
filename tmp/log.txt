@@ -1,6 +1,0 @@
-
-1 Failed download:
-['ITA']: OperationalError('database is locked')
-empresas: 138 · tecnologia 56
-etfs: 59 · sin holdings: ['ETHA', 'GLD', 'GSG', 'IBIT', 'SH', 'SLV', 'SPXL', 'USO', 'VXX']
-series: 501 fechas desde 2025-01-02 · mep 501 · ccl 501 · vacías []
