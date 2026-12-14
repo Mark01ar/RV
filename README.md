@@ -79,3 +79,28 @@ Los ETFs de materias primas, cripto, inversos y apalancados no publican holdings
 - `canje`: `ccl / mep - 1`.
 
 Se actualiza los sábados y, para sumar el cierre del día, en cada corrida de Técnico.
+
+### `data/precios_mensuales.json`
+
+```
+{"actualizado": "...", "fechas": ["2024-12-30", "2025-01-31", ...], "tipos": {"SPY": "cedear", "YPFD": "accion_arg", ...},
+ "precios": {"SPY": [...], "YPFD": [...]}, "cambios_ratio": [...], "sin_datos": [...]}
+```
+
+- **Universo:** todos los CEDEARs que cotizan en pesos en BYMA (acciones y ETFs), más los de `universo_rv.csv` marcados como incluidos y las acciones argentinas que publica data912 (panel líder y general). Las especies en dólares (sufijos C y D) quedan afuera.
+- **`fechas`:** el último día hábil de BYMA de cada mes, desde diciembre de 2024 hasta el último mes cerrado. La última fecha es el último cierre disponible, si es de un mes que todavía no terminó.
+- **`precios`:** precio de cierre en pesos en BYMA, **sin ajustar** por cambios de ratio, splits ni dividendos: el precio tal cual cotizó ese día (fuente: data912, `/historical/cedears/{ticker}` y `/historical/stocks/{ticker}`).
+  - Si una especie no operó justo ese día, se toma su último cierre dentro del mismo mes. Si no operó en todo el mes, queda `null`.
+  - Todas las listas tienen el mismo largo que `fechas`.
+- **`tipos`:** `"cedear"` o `"accion_arg"`.
+- **`cambios_ratio`:** saltos de precio de un día a otro mayores al 40% hacia abajo o al 60% hacia arriba, que no se explican por el movimiento del activo en EE.UU. Cada uno tiene:
+  - `ticker` y `fecha` (primer día con el precio nuevo);
+  - `precio_antes` y `precio_despues`;
+  - `factor` = precio después / precio antes, corregido por el movimiento en EE.UU. cuando lo hay;
+  - `tipo`:
+    - `"ratio"`: BYMA cambió el ratio del CEDEAR. `antes` y `despues` son los ratios: el `despues` del último cambio es el ratio actual y los anteriores se reconstruyen hacia atrás. Ejemplo: SPY, 2026-05-29, 20 → 60.
+    - `"split_subyacente"`: la acción en EE.UU. hizo un split y el ratio del CEDEAR no cambió (`antes` = `despues`). Ejemplo: NFLX, 2025-11-17.
+    - `"split"`: acción argentina con split o dividendo en acciones; `antes` y `despues` quedan en `null` y el `factor` indica el salto.
+- **`sin_datos`:** tickers que cotizan pero de los que no se consiguió ningún precio. No aparecen en `precios`.
+- **Faltantes:** data912 no tiene la historia completa de todos los CEDEARs. Muchos tienen datos desde noviembre de 2025 y otros solo desde fines de 2026; los meses anteriores quedan en `null`. Desde ahora, cada sábado se guarda el cierre del mes para todos, así que los huecos dejan de crecer. BYMA publica una historia más larga, pero ajustada por ratio y splits, por eso no se usa.
+- Se actualiza con la corrida de los sábados.
