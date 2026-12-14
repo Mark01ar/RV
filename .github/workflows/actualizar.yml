@@ -84,6 +84,9 @@ jobs:
         run: python scripts/control.py
         continue-on-error: true
       - if: steps.gate.outputs.correr == 'true'
+        run: python scripts/publicar.py
+        continue-on-error: true
+      - if: steps.gate.outputs.correr == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
