@@ -1,1 +1,1 @@
-mensuales: 501 tickers · 25 fechas ['2024-12-30']..['2026-11-30', '2026-12-11'] · cambios 12 · sin datos 13 · con huecos 391
+mensuales: 487 tickers · 25 fechas ['2024-12-30']..['2026-11-30', '2026-12-11'] · cambios 12 · sin datos 13 · con huecos 378
