@@ -1,6 +1,9 @@
+import csv
 import json
 import datetime as dt
 from pathlib import Path
+
+import modelo
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -10,6 +13,27 @@ def leer(p, d=None):
         return json.loads(p.read_text(encoding="utf-8"))
     except Exception:
         return d
+
+
+NOMBRES = {"ficha": "la ficha", "fcf": "flujo libre", "sol": "solidez", "d200": "precio contra la MA200", "rev": "revisiones"}
+
+
+def sin_datos():
+    try:
+        T = json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))["tickers"]
+        with (DATA / "modelo.csv").open(encoding="utf-8") as fh:
+            act = [r for r in csv.DictReader(fh) if not r.get("hasta")]
+        faltan = {}
+        modelo.datos(T, faltan)
+    except Exception as e:
+        return [{"byma": "Modelo", "tipo": "sin_datos", "texto": f"No se pudo revisar el Modelo: {e}"}]
+    out = []
+    for r in act:
+        if r["ticker"] in faltan:
+            n = [NOMBRES.get(k, k) for k in faltan[r["ticker"]]]
+            q = n[0] if len(n) == 1 else ", ".join(n[:-1]) + " y " + n[-1]
+            out.append({"byma": r["ticker"], "tipo": "sin_datos", "texto": f"Está en {r['tipo']} en el Modelo pero le falta {q}: el Modelo no la puede revisar y no sale sola"})
+    return out
 
 
 def main():
@@ -52,7 +76,8 @@ def main():
         serie = (H.get("notas") or {}).get(t) or []
         if idx is not None and g is not None and idx < len(serie) and serie[idx] is not None and abs(g - serie[idx]) > 0.5 and not reciente:
             out.append({"byma": b, "tipo": "salto", "texto": f"La nota pasó de {serie[idx]:.1f} a {g:.1f} sin balance reciente: revisar qué la movió"})
-    orden = {"salto": 0, "margen": 1, "hueco": 2, "pendiente": 3, "dudoso": 4, "sin_ficha": 5}
+    out += sin_datos()
+    orden = {"sin_datos": -1, "salto": 0, "margen": 1, "hueco": 2, "pendiente": 3, "dudoso": 4, "sin_ficha": 5}
     out.sort(key=lambda r: (orden.get(r["tipo"], 9), r["byma"]))
     (DATA / "control.json").write_text(json.dumps({"fecha": hoy.isoformat(), "items": out}, ensure_ascii=False), encoding="utf-8")
     print(f"Control: {len(out)} avisos")

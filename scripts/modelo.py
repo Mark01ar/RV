@@ -93,7 +93,7 @@ def orden(d):
     return (d["nota"] or 0, d.get("tend") or 0)
 
 
-def datos(T):
+def datos(T, faltan=None):
     E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))["empresas"]
     out = {}
     for x in E:
@@ -103,6 +103,8 @@ def datos(T):
         if not p.exists():
             p = DATA / "fichas" / f"{x['ticker']}.json"
         if not p.exists():
+            if faltan is not None:
+                faltan[x["byma"]] = ["ficha"]
             continue
         f = json.loads(p.read_text(encoding="utf-8"))
         cal = (f.get("notas_detalle") or {}).get("calidad") or {}
@@ -113,7 +115,10 @@ def datos(T):
              "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio"),
              "pico": (x.get("ciclo_val") or {}).get("estado") == "pico", "pico_f": pico_fuerte(x.get("ciclo_val")),
              "tend": (x.get("notas") or {}).get("tendencia")}
-        if any(d[k] is None for k in ("fcf", "sol", "d200", "rev")):
+        nulos = [k for k in ("fcf", "sol", "d200", "rev") if d[k] is None]
+        if nulos:
+            if faltan is not None:
+                faltan[x["byma"]] = nulos
             continue
         out[x["byma"]] = d
     return out
