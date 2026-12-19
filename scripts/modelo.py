@@ -9,6 +9,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 DATA = RAIZ / "data"
 ARCH = DATA / "modelo.csv"
 TOPE = 4
+GEMELAS = 0.80
+PICO_SALE = (1.75, 0.15)
 
 ENTRA_OW = {"fcf": 0.20, "ebit": 0.20, "sol": 6.5, "d200": 0.0, "d50": -0.05, "rev": 0.0}
 SALE_OW = {"fcf": 0.15, "ebit": 0.15, "sol": 5.5, "d200": -0.05, "d50": -0.10, "rev": -0.03}
@@ -61,6 +63,36 @@ def revision(f, base):
     return None if r is None else max(-0.3, min(0.3, r))
 
 
+def pico_fuerte(c):
+    if not c or c.get("estado") != "pico" or c.get("m_ttm") is None or c.get("m_normal") is None:
+        return False
+    return c["m_ttm"] >= PICO_SALE[0] * max(c["m_normal"], 0.01) and c["m_ttm"] - c["m_normal"] >= PICO_SALE[1]
+
+
+def correlaciones():
+    try:
+        P = pd.read_csv(DATA / "precios_semanales.csv", index_col=0, parse_dates=True)
+    except Exception:
+        return None
+    E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))["empresas"]
+    P = P.rename(columns={x["ticker"]: x["byma"] for x in E if x.get("ticker") and x.get("byma")})
+    P = P.loc[:, ~P.columns.duplicated()]
+    return P.iloc[-105:].pct_change(fill_method=None).corr(min_periods=52)
+
+
+def gemela(t, otras, C):
+    if C is None or t not in C.columns:
+        return None
+    for o in otras:
+        if o != t and o in C.columns and C.at[t, o] >= GEMELAS:
+            return o
+    return None
+
+
+def orden(d):
+    return (d["nota"] or 0, d.get("tend") or 0)
+
+
 def datos(T):
     E = json.loads((DATA / "empresas.json").read_text(encoding="utf-8"))["empresas"]
     out = {}
@@ -79,7 +111,8 @@ def datos(T):
         d = {"fcf": cal.get("Margen flujo libre"), "ebit": cal.get("Margen EBIT"), "sol": (x.get("notas") or {}).get("solidez"),
              "d200": t.get("d200"), "d50": e50, "rev": revision(f, x.get("base_distorsionada")),
              "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio"),
-             "pico": (x.get("ciclo_val") or {}).get("estado") == "pico"}
+             "pico": (x.get("ciclo_val") or {}).get("estado") == "pico", "pico_f": pico_fuerte(x.get("ciclo_val")),
+             "tend": (x.get("notas") or {}).get("tendencia")}
         if any(d[k] is None for k in ("fcf", "sol", "d200", "rev")):
             continue
         out[x["byma"]] = d
@@ -93,7 +126,7 @@ def cumple_ow(d, r):
 
 def sigue_ow(d, r):
     return not (d["fcf"] < r["fcf"] or (d["ebit"] or -1) < r["ebit"] or d["sol"] < r["sol"] or d["d200"] < r["d200"]
-                or (d["d50"] if d["d50"] is not None else -1) < r["d50"] or d["rev"] < r["rev"] or d.get("pico"))
+                or (d["d50"] if d["d50"] is not None else -1) < r["d50"] or d["rev"] < r["rev"] or d.get("pico_f"))
 
 
 def cumple_uw(d, r):
@@ -120,6 +153,8 @@ def radar(T=None):
     T = T or json.loads((DATA / "tecnico.json").read_text(encoding="utf-8"))["tickers"]
     activas = {x["ticker"]: x for x in leer() if not x.get("hasta")}
     D = datos(T)
+    C = correlaciones()
+    act_ow = [k for k, x in activas.items() if x["tipo"] == "OW"]
     ow = []
     for t, d in D.items():
         if t in activas:
@@ -128,7 +163,8 @@ def radar(T=None):
         if len(f) != 1:
             continue
         lleno = sum(1 for k, x in activas.items() if x["tipo"] == "OW" and D.get(k, {}).get("sector") == d["sector"]) >= TOPE
-        ow.append({"ticker": t, "nota": d["nota"], "sector": d["sector"], "falta": f[0][0], "valor": f[0][1], "pide": f[0][2], "sector_lleno": lleno})
+        ow.append({"ticker": t, "nota": d["nota"], "sector": d["sector"], "falta": f[0][0], "valor": f[0][1], "pide": f[0][2], "sector_lleno": lleno,
+                   "gemela": gemela(t, act_ow, C)})
     ow.sort(key=lambda x: -(x["nota"] or 0))
     fechas = [v.get("fecha") for v in T.values() if v.get("fecha")]
     (DATA / "radar.json").write_text(json.dumps({"fecha": max(fechas) if fechas else None, "ow": ow}, ensure_ascii=False), encoding="utf-8")
@@ -143,6 +179,7 @@ def main():
     filas = leer()
     activas = {x["ticker"]: x for x in filas if not x.get("hasta")}
     D = datos(T)
+    C = correlaciones()
     nuevas = {"OW": [], "UW": []}
     for t, x in list(activas.items()):
         d = D.get(t)
@@ -154,6 +191,16 @@ def main():
             x["px_fin"] = (d or {}).get("px") or ""
             x["spy_fin"] = spy or ""
             del activas[t]
+    ows = sorted((k for k, x in activas.items() if x["tipo"] == "OW" and k in D), key=lambda k: (orden(D[k]), [-ord(c) for c in activas[k]["desde"]]), reverse=True)
+    quedan = []
+    for t in ows:
+        g = gemela(t, quedan, C)
+        if g:
+            x = activas.pop(t)
+            x["hasta"], x["px_fin"], x["spy_fin"] = hoy, D[t].get("px") or "", spy or ""
+            x["motivo"] = f"{x.get('motivo', '')} · salió: se mueve casi igual que {g}, que queda"
+        else:
+            quedan.append(t)
     for t, d in D.items():
         if t in activas:
             continue
@@ -162,13 +209,15 @@ def main():
         elif cumple_uw(d, ENTRA_UW):
             nuevas["UW"].append(t)
     for tipo, lista in nuevas.items():
-        lista.sort(key=lambda t: (D[t]["nota"] or 0) * (1 if tipo == "OW" else -1), reverse=True)
+        lista.sort(key=lambda t: tuple(v * (1 if tipo == "OW" else -1) for v in orden(D[t])), reverse=True)
         for t in lista:
             sec = D[t]["sector"]
             n = sum(1 for k, x in activas.items() if x["tipo"] == tipo and D.get(k, {}).get("sector") == sec)
             if n >= TOPE:
                 continue
             if not D[t].get("px") or not spy:
+                continue
+            if tipo == "OW" and gemela(t, [k for k, x in activas.items() if x["tipo"] == "OW"], C):
                 continue
             fila = {"ticker": t, "tipo": tipo, "desde": hoy, "px": D[t]["px"], "spy": spy, "hasta": "",
                     "motivo": "Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo" if tipo == "OW"

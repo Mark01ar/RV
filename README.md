@@ -103,4 +103,5 @@ Se actualiza los sábados y, para sumar el cierre del día, en cada corrida de T
     - `"split"`: acción argentina con split o dividendo en acciones; `antes` y `despues` quedan en `null` y el `factor` indica el salto.
 - **`sin_datos`:** tickers que cotizan pero de los que no se consiguió ningún precio. No aparecen en `precios`.
 - **Faltantes:** data912 no tiene la historia completa de todos los CEDEARs. Muchos tienen datos desde noviembre de 2025 y otros solo desde fines de 2026; los meses anteriores quedan en `null`. Desde ahora, cada sábado se guarda el cierre del mes para todos, así que los huecos dejan de crecer. BYMA publica una historia más larga, pero ajustada por ratio y splits, por eso no se usa.
+- **Cómo usar los `null`:** significan "sin dato", nunca 0% de variación. Un rendimiento que necesita un mes en `null` no se calcula (queda vacío), y no se rellena con el mes anterior ni con el siguiente.
 - Se actualiza con la corrida de los sábados.

@@ -1,7 +1,7 @@
 ticker,tipo,desde,px,spy,hasta,px_fin,spy_fin,motivo
 ANET,OW,2026-11-02,164.14,752.1,,,,"Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo (ya era idea desde 2026-11-02)"
 PLTR,OW,2026-11-17,156.56,732.44,,,,"Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo (ya era idea desde 2026-11-17)"
-MA,OW,2026-10-01,549.1675,763.99,,,,"Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo (ya era idea desde 2026-10-01)"
+MA,OW,2026-10-01,549.1675,763.99,2026-12-18,654.8,727.39,"Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo (ya era idea desde 2026-10-01) · salió: se mueve casi igual que V, que queda"
 V,OW,2026-12-01,424.97,739.05,,,,"Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo"
 JNJ,OW,2026-12-01,265.81,739.05,2026-12-04,268.29,728.08,"Cumple el perfil: mucha caja, poca deuda, tendencia firme y estimaciones estables o subiendo"
 SPCE,UW,2026-12-01,1.17,739.05,,,,"Perfil opuesto: poca caja, mucha deuda, tendencia bajista y estimaciones bajando"
