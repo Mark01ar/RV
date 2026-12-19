@@ -567,6 +567,8 @@ th[data-tip]{cursor:help}
 .dec-n{font-style:normal;width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--sc) 18%,transparent);color:var(--sc);font-size:11.5px;font-weight:700;letter-spacing:0;flex:none}
 .card>h3.dec-h,.bsec>.bh.dec-h{font-size:18px;font-weight:700;color:var(--text)}
 .dec-c h4,.dec-c .lbl-sec{color:var(--sc)!important}
+.tg>.dec-h{cursor:pointer;user-select:none}.tg>.dec-h{padding-right:30px}.dec-x{font-style:normal;position:absolute;right:2px;top:2px;color:var(--sc);font-size:22px;line-height:1;transform:rotate(90deg);transition:transform .15s}
+.tg.cerr>.dec-x,.tg.cerr>.dec-h .dec-x{transform:none}.tg.cerr>:not(.dec-h){display:none!important}.tg.cerr>.dec-h{margin-bottom:0!important;padding-bottom:0!important}.tg.cerr>.dec-h::after{display:none}
 .fh-kpis>div{border-top:3px solid var(--kc);background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 8%,transparent) 0,transparent 75%)}
 .fh-kpis>div:nth-child(1){--kc:#8fd0f2}.fh-kpis>div:nth-child(2){--kc:#e0b44c}.fh-kpis>div:nth-child(3){--kc:#7fd6a0}.fh-kpis>div:nth-child(4){--kc:#c3a6ff}.fh-kpis>div:nth-child(5){--kc:#f78c6c}
 .fh-kpis>div>span:first-child{color:var(--kc)}
@@ -1307,8 +1309,16 @@ function decorar(){
     let b = h.querySelector(":scope > .dec-n");
     if (!b){ b = document.createElement("em"); b.className = "dec-n"; h.prepend(b); }
     if (b.textContent !== n) b.textContent = n;
+    if (EST.sel && !h.querySelector(":scope > .dec-x")){
+      const cl = h.cloneNode(true); cl.querySelectorAll(".dec-n,.dec-x,.mut,small").forEach(z=>z.remove());
+      const key = (EST.ftab||"") + "|" + cl.textContent.trim();
+      if (!box.dataset.tg){ box.dataset.tg = key; box.classList.add("tg"); if (!ABIERTAS.has(key)) box.classList.add("cerr"); }
+      const x = document.createElement("i"); x.className = "dec-x"; x.textContent = "›"; h.append(x);
+      h.onclick = ev => { if (ev.target.closest("button,a,input,select,label")) return; const c_ = box.classList.toggle("cerr"); if (c_) ABIERTAS.delete(key); else ABIERTAS.add(key); };
+    }
   });
 }
+const ABIERTAS = new Set();
 let DECT = null;
 new MutationObserver(() => { if (DECT) return; DECT = requestAnimationFrame(() => { DECT = null; decorar(); }); }).observe(document.getElementById("main"), {childList:true, subtree:true});
 function render(){
