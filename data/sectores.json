@@ -692,8 +692,8 @@
   "industria": null,
   "pais": null,
   "moneda": "USD",
-  "mcap": 25889441792,
-  "fecha": "2026-12-13"
+  "mcap": 26054377472,
+  "fecha": "2026-12-19"
  },
  "FSLR": {
   "sector": "Technology",
@@ -1405,7 +1405,7 @@
   "pais": null,
   "moneda": null,
   "mcap": null,
-  "fecha": "2026-12-13"
+  "fecha": "2026-12-19"
  },
  "ORCL": {
   "sector": "Technology",
@@ -1477,7 +1477,7 @@
   "pais": null,
   "moneda": null,
   "mcap": null,
-  "fecha": "2026-12-13"
+  "fecha": "2026-12-19"
  },
  "PEP": {
   "sector": "Consumer Defensive",
@@ -2164,8 +2164,8 @@
   "industria": "Banks - Regional",
   "pais": "Brazil",
   "moneda": "USD",
-  "mcap": 63965421568,
-  "fecha": "2026-11-14"
+  "mcap": 61739696128,
+  "fecha": "2026-12-19"
  },
  "BNY": {
   "sector": "Financial Services",
