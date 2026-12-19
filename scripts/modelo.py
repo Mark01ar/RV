@@ -78,7 +78,8 @@ def datos(T):
         e50 = ((t.get("ema") or {}).get("50") or {}).get("d")
         d = {"fcf": cal.get("Margen flujo libre"), "ebit": cal.get("Margen EBIT"), "sol": (x.get("notas") or {}).get("solidez"),
              "d200": t.get("d200"), "d50": e50, "rev": revision(f, x.get("base_distorsionada")),
-             "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio")}
+             "nota": (x.get("notas") or {}).get("general"), "sector": x.get("sector"), "px": t.get("precio"),
+             "pico": (x.get("ciclo_val") or {}).get("estado") == "pico"}
         if any(d[k] is None for k in ("fcf", "sol", "d200", "rev")):
             continue
         out[x["byma"]] = d
@@ -87,12 +88,12 @@ def datos(T):
 
 def cumple_ow(d, r):
     return (d["fcf"] >= r["fcf"] and (d["ebit"] or -1) >= r["ebit"] and d["sol"] >= r["sol"] and d["d200"] >= r["d200"]
-            and (d["d50"] if d["d50"] is not None else -1) >= r["d50"] and d["rev"] >= r["rev"])
+            and (d["d50"] if d["d50"] is not None else -1) >= r["d50"] and d["rev"] >= r["rev"] and not d.get("pico"))
 
 
 def sigue_ow(d, r):
     return not (d["fcf"] < r["fcf"] or (d["ebit"] or -1) < r["ebit"] or d["sol"] < r["sol"] or d["d200"] < r["d200"]
-                or (d["d50"] if d["d50"] is not None else -1) < r["d50"] or d["rev"] < r["rev"])
+                or (d["d50"] if d["d50"] is not None else -1) < r["d50"] or d["rev"] < r["rev"] or d.get("pico"))
 
 
 def cumple_uw(d, r):
@@ -111,6 +112,7 @@ def falla_ow(d, r):
     if d["d200"] < r["d200"]: f.append(["d200", d["d200"], r["d200"]])
     if (d["d50"] if d["d50"] is not None else -1) < r["d50"]: f.append(["d50", d["d50"], r["d50"]])
     if d["rev"] < r["rev"]: f.append(["rev", d["rev"], r["rev"]])
+    if d.get("pico"): f.append(["pico", None, None])
     return f
 
 
