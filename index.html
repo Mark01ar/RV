@@ -2764,7 +2764,7 @@ async function seguimientoTab(m){
   </div>
   <section class="fgrid">
     ${(()=>{ const it = (CTL&&CTL.items)||[]; if (!it.length) return "";
-      const TT = {sin_datos:"En el Modelo sin datos",salto:"Nota con salto grande",margen:"Margen de 12 meses muy distinto del anual",hueco:"Trimestre faltante",pendiente:"Balance anunciado, cifras pendientes",dudoso:"Datos dudosos",sin_ficha:"Sin ficha"};
+      const TT = {sin_datos:"En el Modelo sin datos",ratio:"Ratio o precio dudoso",salto:"Nota con salto grande",margen:"Margen de 12 meses muy distinto del anual",hueco:"Trimestre faltante",pendiente:"Balance anunciado, cifras pendientes",dudoso:"Datos dudosos",sin_ficha:"Sin ficha"};
       const grupos = Object.keys(TT).map(k=>[k,it.filter(z=>z.tipo===k)]).filter(([k,l])=>l.length);
       return `<details class="card ctl" style="grid-column:1/-1"><summary><h3 style="display:inline">Datos para revisar <span class="mut">· ${it.length} avisos · control automático del ${fch2(CTL.fecha)}</span></h3></summary>
         <p class="mut small" style="margin:6px 0 10px">Cada sábado se marcan los números que conviene mirar antes de usarlos con un cliente: no son errores seguros, son casos raros. Tocá un ticker para abrir su ficha.</p>

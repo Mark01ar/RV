@@ -36,6 +36,15 @@ def sin_datos():
     return out
 
 
+def ratios(E):
+    cc = [(x["px_ars"] * x["ratio_num"] / x["precio"], x["byma"]) for x in E if x.get("precio") and x.get("px_ars") and x.get("ratio_num")]
+    if len(cc) < 20:
+        return []
+    med = sorted(c for c, _ in cc)[len(cc) // 2]
+    return [{"byma": b, "tipo": "ratio", "texto": f"El precio del CEDEAR implica un CCL de {c:,.0f} contra {med:,.0f} del resto: revisar el ratio o qué acción sigue".replace(",", ".")}
+            for c, b in cc if abs(c / med - 1) > 0.2]
+
+
 def main():
     E = leer(DATA / "empresas.json", {}).get("empresas", [])
     H = (leer(DATA / "seguimiento.json", {}) or {}).get("historia") or {}
@@ -77,7 +86,8 @@ def main():
         if idx is not None and g is not None and idx < len(serie) and serie[idx] is not None and abs(g - serie[idx]) > 0.5 and not reciente:
             out.append({"byma": b, "tipo": "salto", "texto": f"La nota pasó de {serie[idx]:.1f} a {g:.1f} sin balance reciente: revisar qué la movió"})
     out += sin_datos()
-    orden = {"sin_datos": -1, "salto": 0, "margen": 1, "hueco": 2, "pendiente": 3, "dudoso": 4, "sin_ficha": 5}
+    out += ratios(E)
+    orden = {"sin_datos": -1, "ratio": -0.5, "salto": 0, "margen": 1, "hueco": 2, "pendiente": 3, "dudoso": 4, "sin_ficha": 5}
     out.sort(key=lambda r: (orden.get(r["tipo"], 9), r["byma"]))
     (DATA / "control.json").write_text(json.dumps({"fecha": hoy.isoformat(), "items": out}, ensure_ascii=False), encoding="utf-8")
     print(f"Control: {len(out)} avisos")
