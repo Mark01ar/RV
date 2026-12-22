@@ -997,7 +997,7 @@ function kpis(){
   if (!D){ k.innerHTML = "<span>Sin datos todavía</span>"; return; }
   const fd = x => new Date(x).toLocaleDateString("es-AR",{day:"numeric",month:"numeric"});
   const fe = E?.actualizado && E.actualizado > D.actualizado ? E.actualizado : D.actualizado;
-  k.innerHTML = `<span>Notas al <b>${fd(fe)}</b>${fe!==D.actualizado?` · precios al <b>${fd(D.actualizado)}</b>`:""}</span><span>CCL implícito <b>${num(D.ccl,0)}</b></span>
+  k.innerHTML = `<span>Notas al <b>${fd(fe)}</b>${fd(fe)!==fd(D.actualizado)?` · precios al <b>${fd(D.actualizado)}</b>`:""}</span><span>CCL implícito <b>${num(D.ccl,0)}</b></span>
   <span>S&P 500 3M <b class="${cls(D.spy?.r3m)}">${pct(D.spy?.r3m)}</b></span>`;
 }
 
@@ -1049,15 +1049,18 @@ function hySpark(v, c){
   const W=86, H=30, lo=Math.min(0,...v), hi=Math.max(0,...v), Y=z=>3+(hi-z)/(hi-lo||1)*(H-6), X=i=>i/(v.length-1)*W;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="2 3"/><path d="${v.map((z,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(z).toFixed(1)).join("")}" fill="none" stroke="${c}" stroke-width="1.8"/></svg>`;
 }
+const FERIADOS_US = {"2026-12-24":"Wall Street cierra temprano (15:00)","2026-12-25":"Wall Street cerrado (Navidad)","2027-01-01":"Wall Street cerrado (Año Nuevo)","2027-01-18":"Wall Street cerrado (Martin Luther King)","2027-02-15":"Wall Street cerrado (Presidents Day)","2027-03-26":"Wall Street cerrado (Viernes Santo)","2027-05-31":"Wall Street cerrado (Memorial Day)","2027-06-18":"Wall Street cerrado (Juneteenth)","2027-07-05":"Wall Street cerrado (Día de la Independencia)","2027-09-06":"Wall Street cerrado (Labor Day)","2027-11-25":"Wall Street cerrado (Acción de Gracias)","2027-11-26":"Wall Street cierra temprano (15:00)","2027-12-24":"Wall Street cerrado (Navidad)"};
 function hyFrase(h, lista){
   const md = h.mercado?.datos||{}, sp = md.SPY, partes = [];
-  if (sp){ const d = sp.dia; partes.push(`${Math.abs(d)<0.002?"Rueda sin cambios para el S&P 500":d>0?`Rueda <span class="g">positiva para el S&P 500</span>`:`Rueda <span class="r">negativa para el S&P 500</span>`} (${pct(d)})`); }
+  if (sp){ const d = sp.dia, fm = h.mercado?.fecha, hs = new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
+    const rd = fm && fm < hs ? `La rueda del ${new Date(fm+"T12:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric"})} fue` : "Rueda";
+    partes.push(`${Math.abs(d)<0.002?`${rd} sin cambios para el S&P 500`:d>0?`${rd} <span class="g">positiva para el S&P 500</span>`:`${rd} <span class="r">negativa para el S&P 500</span>`} (${pct(d)})`); }
   const esc_ = {"^TNX":0.15,"CL=F":0.05,"BTC-USD":0.08,"DX-Y.NYB":0.015,"GC=F":0.04}, ks = Object.keys(esc_).filter(k=>md[k]).sort((a,b)=>Math.abs(md[b].semana)/esc_[b]-Math.abs(md[a].semana)/esc_[a]);
   if (ks.length){ const k = ks[0], v = md[k]; partes[partes.length-1] += `; lo que más se movió en la semana fue <span class="w">${k==="^TNX"?`la tasa a 10 años (${hyPts(v.semana)} puntos)`:`${v.nombre.toLowerCase()} (${pct(v.semana)})`}</span>`; }
   const P = partes.length ? [partes[0]+"."] : [];
   const id = (h.ideas||[]).filter(x=>!x.nueva && hyFavor(x)!=null).sort((a,b)=>hyFavor(b)-hyFavor(a));
   if (id.length){ const bien = id.filter(x=>hyFavor(x)>0.01).slice(0,2), mal = id.filter(x=>hyFavor(x)<-0.01).slice(-2).reverse();
-    const nm = x => `${esc(x.byma||x.ticker)} (${pct(hyFavor(x))})`;
+    const nm = x => `${esc(x.byma||x.ticker)} (${x.tipo||"OW"}, ${pct(hyFavor(x))})`;
     P.push(`<b class="t">${h.soloModelo?"Recomendaciones del Modelo":"Tus recomendaciones"}:</b> ` + [bien.length?`<span class="g">${bien.map(nm).join(" y ")} ${bien.length>1?"van":"va"} a favor</span>`:"", mal.length?`<span class="r">${mal.map(nm).join(" y ")} ${mal.length>1?"van":"va"} en contra</span>`:""].filter(Boolean).join("; ") + "."); }
   const pr = (h.balances?.proximos||[]).filter(b=>b.grande||b.idea), cal = (h.calendario||[]).filter(c=>c.peso>=3);
   const ev = [...pr.map(b=>({f:b.fecha, t:`${esc(b.nombre||b.byma)} presenta ${hyCuando(b.fecha)}${b.cuando?` ${b.cuando}`:""}`})), ...cal.map(c=>({f:c.fecha, t:`${c.nombre} ${hyCuando(c.fecha)}`}))].sort((a,b)=>a.f<b.f?-1:1);
@@ -1108,8 +1111,9 @@ function hoyTab(m){
   const dcol = d => { const bs = pr.filter(b=>b.fecha===d), cs = cal.filter(c=>c.fecha===d), dest = bs.find(b=>b.grande||b.idea), x = new Date(d+"T12:00:00");
     return `<div class="dia${dest?" dest":""}"><h4><span>${HYD[x.getDay()]} ${x.getDate()}</span><span>${dest?esc(dest.nombre||dest.byma):""}</span></h4>
       ${bs.map(b=>{ const e = hyEmp(b.ticker); return `<div class="ev bal${b.idea?" idea":""}" data-hyt="${esc(b.ticker)}"><b>${esc(b.byma)}</b>${e?.notas?.general!=null?` ${sofa(e.notas.general,"sxs")}`:""}<small>${b.cuando?capit(b.cuando):"Horario a confirmar"}${b.idea?" · tu idea":""}</small></div>`; }).join("")}
+      ${FERIADOS_US[d]?`<div class="ev mac p3">${FERIADOS_US[d]}</div>`:""}
       ${cs.map(c=>`<div class="ev mac${c.peso>=3?" p3":""}">${esc(c.nombre)}<small>${c.hora}</small></div>`).join("")}
-      ${!bs.length&&!cs.length?`<div class="vacio">Sin eventos</div>`:""}</div>`; };
+      ${!bs.length&&!cs.length&&!FERIADOS_US[d]?`<div class="vacio">Sin eventos</div>`:""}</div>`; };
   const tksI = new Set((h.ideas||[]).map(x=>x.ticker));
   const ya = [...(h.balances?.ya||[])].filter(y=>(Date.now()-new Date(y.fecha+"T12:00:00"))/864e5<=6).sort((a,b)=>(tksI.has(b.ticker)-tksI.has(a.ticker)) || (b.fecha>a.fecha?1:-1)).slice(0,8);
   const sec2 = dias.length ? `<section><div class="sh" style="--sc:var(--hd)"><div><div class="kick"><em>01</em>Agenda</div><h2>Los próximos días</h2><p>Balances de tus empresas y datos macro de EE.UU., día por día (hora argentina)</p></div></div>
@@ -2173,7 +2177,7 @@ function lineas(sr, per){
 function barras(an){
   const chico = window.innerWidth <= 640;
   const xs = an.filter(x=>x.ventas!=null).slice(chico ? -6 : -10);
-  if (!xs.length) return "";
+  if (!xs.length || !(Math.max(...xs.map(x=>x.ventas)) > 0)) return "";
   const W = chico ? 400 : 1240, H = chico ? 250 : 220, fs = chico ? 13 : 11, pl = 6, bw = (W-pl*2)/xs.length, mx = Math.max(...xs.map(x=>x.ventas));
   const top = fs*2, mb = top + (chico ? 52 : 46), base = H - fs - 10, alto = base - mb - fs - 6;
   const mg = xs.map(x=>x.m_ebit).filter(v=>v!=null), mlo = Math.min(0,...mg), mhi = Math.max(...mg,0.01);
