@@ -172,9 +172,9 @@ def precios(tks):
             r.index = pd.to_datetime(r.index).tz_localize(None)
             r = r[r.index.normalize() == d]
             if len(r):
-                px = pd.concat([px, r]).sort_index()
-                px = px[~px.index.duplicated(keep="last")]
-                log("rueda completada", d.date())
+                r = r[~r.index.duplicated(keep="last")]
+                px = r.combine_first(px)
+                log("rueda completada", d.date(), int(r.notna().sum(axis=1).iloc[0]), "precios")
         except Exception as e:
             log("rueda faltante", d.date(), e)
     falta = faltantes(us(), desde)
