@@ -1052,7 +1052,7 @@ function hySpark(v, c){
 const FERIADOS_US = {"2026-12-24":"Wall Street cierra temprano (15:00)","2026-12-25":"Wall Street cerrado (Navidad)","2027-01-01":"Wall Street cerrado (Año Nuevo)","2027-01-18":"Wall Street cerrado (Martin Luther King)","2027-02-15":"Wall Street cerrado (Presidents Day)","2027-03-26":"Wall Street cerrado (Viernes Santo)","2027-05-31":"Wall Street cerrado (Memorial Day)","2027-06-18":"Wall Street cerrado (Juneteenth)","2027-07-05":"Wall Street cerrado (Día de la Independencia)","2027-09-06":"Wall Street cerrado (Labor Day)","2027-11-25":"Wall Street cerrado (Acción de Gracias)","2027-11-26":"Wall Street cierra temprano (15:00)","2027-12-24":"Wall Street cerrado (Navidad)"};
 function hyFrase(h, lista){
   const md = h.mercado?.datos||{}, sp = md.SPY, partes = [];
-  if (sp){ const d = sp.dia, fm = h.mercado?.fecha, hs = new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
+  if (sp && sp.dia!=null){ const d = sp.dia, fm = h.mercado?.fecha, hs = new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"});
     const rd = fm && fm < hs ? `La rueda del ${new Date(fm+"T12:00").toLocaleDateString("es-AR",{weekday:"long",day:"numeric"})} fue` : "Rueda";
     partes.push(`${Math.abs(d)<0.002?`${rd} sin cambios para el S&P 500`:d>0?`${rd} <span class="g">positiva para el S&P 500</span>`:`${rd} <span class="r">negativa para el S&P 500</span>`} (${pct(d)})`); }
   const esc_ = {"^TNX":0.15,"CL=F":0.05,"BTC-USD":0.08,"DX-Y.NYB":0.015,"GC=F":0.04}, ks = Object.keys(esc_).filter(k=>md[k]).sort((a,b)=>Math.abs(md[b].semana)/esc_[b]-Math.abs(md[a].semana)/esc_[a]);
@@ -1225,7 +1225,7 @@ function csvFilas(t){
   const sp = l => { const o=[]; let c="", q=false; for (const ch of l){ if (ch==='"') q=!q; else if (ch===","&&!q){ o.push(c); c=""; } else c+=ch; } o.push(c); return o; };
   const H = sp(L[0]); return L.slice(1).map(l=>{ const v=sp(l), o={}; H.forEach((k,i)=>o[k]=v[i]||""); return o; });
 }
-const hmCol = (v, sc) => { if (v==null) return "var(--panel2)"; const t = Math.max(-1, Math.min(1, v/sc)), p = Math.round(18 + Math.abs(t)*82); return `color-mix(in srgb, ${t>=0?"#1e9e57":"#c62f3a"} ${Math.abs(v)<0.0005?0:p}%, #262d4a)`; };
+const hmCol = (v, sc) => { if (v==null) return "var(--panel2)"; const t = Math.max(-1, Math.min(1, v/sc)), p = Math.round(Math.max(0, Math.abs(t)-0.04)/0.96*100); return `color-mix(in srgb, ${t>=0?"#1e9e57":"#c62f3a"} ${Math.abs(v)<0.0005?0:p}%, #262d4a)`; };
 function hyMercado(h){
   const md = h.mercado?.datos||{}, sem = M?.semaforo, ar = h.argentina||{}, est = sem?.estado||"";
   const per = EST.hper||"dia", fil = EST.hfil||"todas", pi = {dia:0,semana:1,mes:2}[per], sc = {dia:0.03,semana:0.06,mes:0.12}[per];
@@ -1257,7 +1257,7 @@ function hyMercado(h){
   const ctl = `<div class="mctl"><span class="seg">${[["dia","Día"],["semana","Semana"],["mes","Mes"]].map(([a,t])=>`<button data-hper="${a}" class="${per===a?"on":""}">${t}</button>`).join("")}</span>
     <span class="seg">${[["todas","Todas"],["modelo","Solo Modelo"]].map(([a,t])=>`<button data-hfil="${a}" class="${fil===a?"on":""}">${t}</button>`).join("")}</span>
     ${conV.length?`<span class="mov"><span>Suben: ${conV.slice(0,3).map(chipM).join(" ")}</span><span>Bajan: ${conV.slice(-3).reverse().map(chipM).join(" ")}</span>${blm.length>1?`<span>Bloques: <b>${esc(blm[0][0])}</b> <span class="${cls(blm[0][1])}">${pct(blm[0][1])}</span> · <b>${esc(blm[blm.length-1][0])}</b> <span class="${cls(blm[blm.length-1][1])}">${pct(blm[blm.length-1][1])}</span></span>`:""}</span>`:""}</div>`;
-  const fuente = per==="dia" && HYL ? "precios en vivo de data912 contra el último cierre" : hayMapa ? `cierre del ${hyFecha(h.mapa.fecha)}` : per==="mes" ? "último mes, datos del sábado" : "se completa en la próxima actualización de Hoy";
+  const fuente = per==="dia" && HYL ? "precios en vivo de data912 contra el último cierre" : hayMapa ? (h.mapa.fecha===new Date().toLocaleDateString("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}) && h.actualizado && new Date(h.actualizado).getUTCHours() < 21 ? `precios de las ${new Date(h.actualizado).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Argentina/Buenos_Aires"})} del ${hyFecha(h.mapa.fecha)}, todavía no es el cierre` : `cierre del ${hyFecha(h.mapa.fecha)}`) : per==="mes" ? "último mes, datos del sábado" : "se completa en la próxima actualización de Hoy";
   const tree = matchMedia("(min-width:900px)").matches;
   if (tree){
     const tam = EST.htam||"cap", byE = {}; (E?.empresas||[]).forEach(x=>byE[x.byma]=x);

@@ -143,10 +143,50 @@ def universo():
     return por_tk, ideas
 
 
+FERIADOS_NYSE = {"2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07",
+                 "2026-11-26", "2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+                 "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"}
+
+
+def faltantes(idx, desde):
+    out = []
+    for a, b in zip(idx[:-1], idx[1:]):
+        if b < desde:
+            continue
+        for d in pd.bdate_range(a + pd.Timedelta(days=1), b - pd.Timedelta(days=1)):
+            if d.strftime("%Y-%m-%d") not in FERIADOS_NYSE:
+                out.append(d)
+    return out
+
+
 def precios(tks):
-    px = yf.download(sorted(set(tks)), period="14mo", auto_adjust=True, progress=False, threads=True)["Close"]
+    tks = sorted(set(tks))
+    px = yf.download(tks, period="14mo", auto_adjust=True, progress=False, threads=True)["Close"]
     px.index = pd.to_datetime(px.index).tz_localize(None)
+    px = px[~px.index.duplicated(keep="last")].sort_index()
+    us = lambda: px["SPY"].dropna().index if "SPY" in px.columns else px.index
+    desde = us()[-1] - pd.Timedelta(days=40)
+    for d in faltantes(us(), desde):
+        try:
+            r = yf.download(tks, start=d.strftime("%Y-%m-%d"), end=(d + pd.Timedelta(days=1)).strftime("%Y-%m-%d"), auto_adjust=True, progress=False, threads=True)["Close"]
+            r.index = pd.to_datetime(r.index).tz_localize(None)
+            r = r[r.index.normalize() == d]
+            if len(r):
+                px = pd.concat([px, r]).sort_index()
+                px = px[~px.index.duplicated(keep="last")]
+                log("rueda completada", d.date())
+        except Exception as e:
+            log("rueda faltante", d.date(), e)
+    falta = faltantes(us(), desde)
+    if falta:
+        log("siguen faltando ruedas", [str(d.date()) for d in falta])
+        px.attrs["hueco"] = max(falta)
     return px
+
+
+def sin_hueco(px):
+    h = px.attrs.get("hueco")
+    return h is None or h < px["SPY"].dropna().index[-2]
 
 
 def mercado(px):
@@ -161,6 +201,8 @@ def mercado(px):
             out[t] = {"nombre": n, "valor": float(s.iloc[-1]), "dia": float(s.iloc[-1] - s.iloc[-2]), "semana": float(s.iloc[-1] - s.iloc[-6]), "pts": True}
         else:
             out[t] = {"nombre": n, "valor": float(s.iloc[-1]), "dia": float(s.iloc[-1] / s.iloc[-2] - 1), "semana": float(s.iloc[-1] / s.iloc[-6] - 1)}
+        if not sin_hueco(px):
+            out[t]["dia"] = None
     spy = px["SPY"].dropna()
     return {"fecha": str(spy.index[-1].date()), "datos": out}
 
@@ -173,6 +215,8 @@ def mapa(px, uni):
             continue
         s = px[t].dropna()
         if len(s) < 23 or s.index[-1] < spy.index[-1] - pd.Timedelta(days=4):
+            continue
+        if "." not in t and (s.index[-1] != spy.index[-1] or s.index[-2] != spy.index[-2] or not sin_hueco(px)):
             continue
         v = [float(s.iloc[-1] / s.iloc[-2] - 1), float(s.iloc[-1] / s.iloc[-6] - 1), float(s.iloc[-1] / s.iloc[-22] - 1), float(s.iloc[-1]), float(s.iloc[-2])]
         if all(np.isfinite(v)):
