@@ -184,6 +184,26 @@ def precios(tks):
     return px
 
 
+def vivo_us():
+    try:
+        r = requests.get("https://data912.com/live/usa_stocks", timeout=30)
+        r.raise_for_status()
+        out = {}
+        for x in r.json():
+            c, pc = x.get("c"), x.get("pct_change")
+            if x.get("symbol") and c and pc is not None:
+                out[x["symbol"]] = (float(c), float(pc) / 100)
+        log("data912 usa", len(out))
+        return out
+    except Exception as e:
+        log("data912 usa", e)
+        return {}
+
+
+def de912(v, t):
+    return v.get(t) or v.get(t.replace("-", ".")) or v.get(t.replace("-", ""))
+
+
 def sin_hueco(px):
     h = px.attrs.get("hueco")
     return h is None or h < px["SPY"].dropna().index[-2]
@@ -191,6 +211,7 @@ def sin_hueco(px):
 
 def mercado(px):
     out = {}
+    vivo = {} if sin_hueco(px) else vivo_us()
     for t, n in MERCADO.items():
         if t not in px.columns:
             continue
@@ -202,7 +223,8 @@ def mercado(px):
         else:
             out[t] = {"nombre": n, "valor": float(s.iloc[-1]), "dia": float(s.iloc[-1] / s.iloc[-2] - 1), "semana": float(s.iloc[-1] / s.iloc[-6] - 1)}
         if not sin_hueco(px):
-            out[t]["dia"] = None
+            z = de912(vivo, t) if t[0] != "^" else None
+            out[t]["dia"] = z[1] if z else None
     spy = px["SPY"].dropna()
     return {"fecha": str(spy.index[-1].date()), "datos": out}
 
@@ -210,11 +232,19 @@ def mercado(px):
 def mapa(px, uni):
     spy = px["SPY"].dropna()
     out = {}
+    vivo = {} if sin_hueco(px) else vivo_us()
     for t, u in uni.items():
         if t not in px.columns:
             continue
         s = px[t].dropna()
         if len(s) < 23 or s.index[-1] < spy.index[-1] - pd.Timedelta(days=4):
+            continue
+        z = de912(vivo, t) if vivo else None
+        if z and "." not in t:
+            c, pc = z
+            v = [pc, float(c / s.iloc[-6] - 1), float(c / s.iloc[-22] - 1), c, c / (1 + pc)]
+            if all(np.isfinite(v)):
+                out[u.get("byma") or t] = [round(x, 5) for x in v[:3]] + [round(x, 4) for x in v[3:]]
             continue
         if "." not in t and (s.index[-1] != spy.index[-1] or s.index[-2] != spy.index[-2] or not sin_hueco(px)):
             continue
