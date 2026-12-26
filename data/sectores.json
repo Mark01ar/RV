@@ -2182,5 +2182,13 @@
   "moneda": "USD",
   "mcap": 103681138688,
   "fecha": "2026-11-28"
+ },
+ "ANT": {
+  "sector": "Technology",
+  "industria": "Software - Application",
+  "pais": "United States",
+  "moneda": "USD",
+  "mcap": 2099231326208,
+  "fecha": "2026-12-26"
  }
 }
