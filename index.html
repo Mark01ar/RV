@@ -657,7 +657,16 @@ tr.ltier td,tr.ltier:hover td{background:linear-gradient(90deg,color-mix(in srgb
 .ltier .ts{font-size:12px;color:var(--muted);white-space:nowrap}.ltier .ts b{font-weight:700}
 @media (max-width:1250px){.lt-in{grid-template-columns:1fr auto}.lt-in p{grid-column:1/-1;grid-row:2}}
 .ftier{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;color:var(--tc);border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);background:color-mix(in srgb,var(--tc) 14%,transparent);border-radius:999px;padding:2px 10px;cursor:help}
-.lsim td{padding-top:10px;padding-bottom:10px}
+.lsim td{padding-top:12px;padding-bottom:12px;vertical-align:middle}
+.lsim td.lemp>div{display:flex;align-items:center;gap:12px}.lsim td.lemp .logo-s{width:36px;height:36px;border-radius:9px;margin:0}
+.lsim td.lemp b{font-size:14.5px}.lsim td.lemp small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.lsim .ltier p,.lcards .ltier p{display:none}.lsim .lt-in{grid-template-columns:auto 1fr}.lsim .ltier .ts{justify-self:end}
+.lnota{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.pbar{display:inline-flex;gap:4px;align-items:flex-start}.pbar>span{display:flex;flex-direction:column;align-items:center;gap:3px}.pbar>span.g2{margin-left:7px}
+.pbar i{position:relative;display:block;width:8px;height:24px;border-radius:2px;background:#19224a}.pbar i b{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:#6b80d6}
+.pbar em{font-style:normal;font-size:9px;color:#6b76a0;line-height:1}
+.lavs{display:flex;flex-wrap:wrap;gap:5px}.lav{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--ac);background:color-mix(in srgb,var(--ac) 13%,transparent);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.lcard{flex-wrap:wrap}.lc-b{flex-basis:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-left:32px}.lc-b>div{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12.5px}
 .lcards{display:flex;flex-direction:column;gap:6px}
 .lcard{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;cursor:pointer}
 .lcard .rk{width:22px;color:var(--muted);font-weight:700;font-size:12px;text-align:center;flex:none}
@@ -1937,18 +1946,23 @@ const faltaTxt = x => x?.notas?.recien ? `recién listada (cotiza desde el ${fch
 const dudosoB = x => x?.dato_dudoso ? ` <i class="xw" title="Los múltiplos que informa la fuente no son coherentes (por ejemplo, un P/E menor a 1): no se usan para la valuación. Revisar el precio y la capitalización.">⚠</i>` : "";
 const SUBN = [["calidad","Calidad"],["solidez","Solidez"],["crecimiento","Crecim."],["valuacion","Valuac."],["tendencia","Tendencia"],["analistas","Analistas"]];
 const mini = v => sofa(v, "smini");
+const AVI = {cal:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', pico:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/></svg>', liq:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>', pre:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h10v10M7 17L17 7"/></svg>', dud:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>'};
+const PB_L = ["C","S","Cr","V","T","A"];
+const pbar = x => { const n = x.notas||{}; if (n.general==null && n.recien) return '<span class="mut">—</span>';
+  const t = SUBN.map(([k,tt])=>`${tt} ${n[k]==null?"—":nx(n[k])}`).join(" · ");
+  return `<span class="pbar" title="${esc(t)}">${SUBN.map(([k],i)=>{ const v = n[k]; return `<span class="${i===3?"g2":""}"><i><b style="height:${v==null?0:Math.max(8,v*10)}%;${v!=null&&v<4.5?"background:#f0a050":""}"></b></i><em>${PB_L[i]}</em></span>`; }).join("")}</span>`; };
 async function lista(m){
   if (!E){ m.innerHTML = `<div class="soon"><h2>Ranking</h2>Todavía no hay datos. Se generan con la próxima actualización.</div>`; return; }
   if (!FX){ m.innerHTML = `<p class="mut">Cargando…</p>`; await cargarFX(); }
   if (!SEG && !NPV){ NPV = 1; fetch("data/seguimiento.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{ if (j){ SEG = j; if (tab==="lista" && !EST.sel) lista(m); } }).catch(()=>{}); }
   const L = E.empresas, mot = b => FX.empresas?.[b]?.motores || [];
   const PV = SEG?.nota_previa?.notas || {}, dsem = x => { const a = x.notas?.general, b = PV[x.ticker]; return a!=null && b!=null ? Math.round((a-b)*10)/10 : null; };
-  const flecha = x => { const d = dsem(x); if (d==null) return '<span class="mut">—</span>'; if (Math.abs(d)<0.2) return `<span class="mut" title="Semana anterior: ${PV[x.ticker]}">=</span>`; return `<span class="${d>0?"pos":"neg"}" title="Semana anterior: ${PV[x.ticker]}">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)}</span>`; };
+  const flecha = x => { const d = dsem(x); if (d==null) return '<span class="mut">—</span>'; if (Math.abs(d)<0.2) return `<span class="mut" style="font-size:12px" title="Semana anterior: ${PV[x.ticker]}">${simple?"sin cambio":"="}</span>`; return `<span class="${d>0?"pos":"neg"}" style="font-weight:600" title="Semana anterior: ${PV[x.ticker]}">${d>0?"▲":"▼"} ${nx(Math.abs(d))}</span>`; };
   const usados = FX.factores.filter(f=>L.some(x=>mot(x.byma).some(z=>z.f===f.id)));
   const q = (EST.lq||"").toLowerCase();
   const rows = L.filter(x=>(!q || (x.byma+" "+x.ticker+" "+x.nombre).toLowerCase().includes(q)) && (!EST.lb || BQDE(x.byma)?.id===EST.lb)
     && (!EST.lm || (EST.lm==="ninguno" ? !mot(x.byma).length : mot(x.byma).some(z=>z.f===EST.lm))) && (!EST.liq || x.liquidez===EST.liq) && (EST.lp==null || EST.lp==="" || perfil(x)===+EST.lp));
-  const V = {general:x=>x.notas?.general, delta:x=>dsem(x), perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>peVivo(x), exige:x=>exige(peVivo(x), x.val?.div_yield), margen:x=>margenNivel(x.margen_hist)?.d ?? null, mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null};
+  const V = {general:x=>x.notas?.general, delta:x=>dsem(x), perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>peVivo(x), exige:x=>exige(peVivo(x), x.val?.div_yield), margen:x=>margenNivel(x.margen_hist)?.d ?? null, mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null, emp:x=>x.byma, pbar:x=>x.notas?.general};
   const val = x => (V[EST.sort]||(y=>y[EST.sort]))(x);
   rows.sort((a,b)=>{ const va=val(a), vb=val(b); if (va==null) return 1; if (vb==null) return -1; return (typeof va==="string" ? va.localeCompare(vb) : va-vb)*EST.dir; });
   const simple = (EST.lv || loc("rv_lv") || "simple") === "simple", movil = matchMedia("(max-width:700px)").matches;
@@ -1968,16 +1982,28 @@ async function lista(m){
   rows2.sort((a,b)=>{ if (conTier){ const d = tierX(a)-tierX(b); if (d) return d; } const va=val(a), vb=val(b); if (va==null) return 1; if (vb==null) return -1; return (typeof va==="string" ? va.localeCompare(vb) : va-vb)*EST.dir; });
   const th = (k,t,c="") => `<th class="${c}" data-s="${k}"${TIPS[k]?` data-tip="${esc(TIPS[k])}"`:""}>${t}${EST.sort===k?(EST.dir>0?" ▲":" ▼"):""}</th>`;
   const cols = simple
-    ? [["","",""],["rank","#","rk"],["byma","CEDEAR","l"],["nombre","Empresa","l"],["general","Nota"],["delta","Cambio semana"],["modelo","Modelo"],["fyf","Lo mejor y lo peor","l"],["perfil","Perfil","l"],["liquidez","Liquidez","l"],["vs_ma200","vs MA200"],["proximo_balance","Balance"]]
+    ? [["","",""],["rank","#","rk"],["emp","Empresa","l"],["general","Nota","l"],["pbar","Perfil","l"],["r3m","3 meses"],["modelo","Modelo"],["avisos","Avisos","l"]]
     : [["","",""],["rank","#","rk"],["byma","CEDEAR","l"],["nombre","Empresa","l"],["general","Nota"],["delta","Cambio semana"],["modelo","Modelo"],["perfil","Perfil","l"],...SUBN.map(([k,t])=>[k,t,"c-a sub"]),["mueve","Lo mueve","l"],["margen","Margen vs. normal"],["exige","Precio exige"],["vs_ma200","vs MA200"],["premio","Premio"],["liquidez","Liquidez","l c-liq"],["proximo_balance","Balance","c-bal"]];
+  const avisos = x => { const a = [], dd = dias(x.proximo_balance);
+    if (dd!=null && dd>=0 && dd<=21) a.push(["cal",`Balance ${fch2(x.proximo_balance).slice(0,5)}`,"#e8c264"]);
+    if (x.ciclo_val?.estado==="pico") a.push(["pico","Ciclo en pico","#f0a050"]);
+    if (x.liquidez==="Muy baja") a.push(["liq","Liquidez muy baja","#f0a050"]);
+    if (x.premio!=null && Math.abs(x.premio)>0.03) a.push(["pre",`CEDEAR ${x.premio>0?"caro":"barato"} ${pct(x.premio,0)}`,x.premio>0?"#ef6b6b":"#45c27c"]);
+    if (x.dato_dudoso) a.push(["dud","Datos dudosos","#f0a050"]);
+    return a; };
+  const avH = x => avisos(x).map(([k,t,c])=>`<span class="lav" style="--ac:${c}">${AVI[k]||""}${esc(t)}</span>`).join("");
   const celda = (x, k) => { switch(k){
+    case "emp": return `<td class="l lemp"><div>${logoImg(x.byma,"logo-s logo-l")}<span><b>${esc(x.byma)}</b> ${esc(x.nombre)}${dudosoB(x)}<small>${x.notas?.general==null&&faltaTxt(x)?`<span style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</span>`:esc(BQDE(x.byma)?.nombre||"")}</small></span></div></td>`;
+    case "pbar": return `<td class="l">${pbar(x)}</td>`;
+    case "r3m": return `<td class="${cls(x.r3m)}" style="font-weight:600">${pct(x.r3m,0)}</td>`;
+    case "avisos": return `<td class="l"><div class="lavs">${avH(x)}</div></td>`;
     case "": return `<td><input type="checkbox" class="cmpk" data-c="${esc(x.ticker)}" ${CMP.includes(x.ticker)?"checked":""}></td>`;
     case "rank": return `<td class="rk">${RK[x.ticker]??"—"}</td>`;
     case "byma": return `<td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td>`;
     case "nombre": return `<td class="nm l ln">${esc(x.nombre)}${dudosoB(x)}<small class="bq">${esc(BQDE(x.byma)?.nombre||"")}${x.notas?.general==null&&faltaTxt(x)?` · <span style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</span>`:""}</small></td>`;
-    case "general": return `<td>${chip(x.notas?.general)}</td>`;
+    case "general": return simple ? `<td class="l"><span class="lnota">${chip(x.notas?.general)}${flecha(x)}</span></td>` : `<td>${chip(x.notas?.general)}</td>`;
     case "delta": return `<td>${flecha(x)}</td>`;
-    case "modelo": return `<td>${modB(x)||'<span class="mut">—</span>'}</td>`;
+    case "modelo": return `<td>${modB(x)||(simple?"":'<span class="mut">—</span>')}</td>`;
     case "fyf": return `<td class="l">${fyf(x)}</td>`;
     case "perfil": return `<td class="l">${perfTag(x)}</td>`;
     case "mueve": { const ms = mot(x.byma); return `<td class="l lm">${ms.length?ms.map(z=>`${esc(FX.F[z.f]?.nombre||z.f)}${okm(FX.empresas[x.byma].f[z.f]?.v)}`).join(" · "):'<span class="mut">—</span>'}</td>`; }
@@ -1995,8 +2021,8 @@ async function lista(m){
     return movil ? `<div class="ltier" data-tf="${t}" style="--tc:${T[2]}">${tit}<p>${T[3]}</p>${dat}</div>` : `<tr class="ltier" data-tf="${t}" style="--tc:${T[2]}"><td colspan="${n}"><div class="lt-in">${tit}<p>${T[3]}</p>${dat}</div></td></tr>`; };
   const oculta = x => conTier && EST.lfold[tierX(x)];
   const tabla = movil
-    ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}${oculta(x)?"":`<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${x.notas?.general==null&&faltaTxt(x)?`sin nota: ${esc(faltaTxt(x))}`:esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div></div>`}`).join("")}</div>`
-    : `<div class="wrap lwrap"><table class="ltab${simple?" lsim":""}"><thead><tr>${cols.map(([k,t,c])=>k===""?"<th></th>":k==="fyf"?`<th class="l" data-tip="La subnota más alta y la más baja de las seis que arman la nota (calidad, solidez, crecimiento, valuación, tendencia y analistas).">${t}</th>`:th(k,t,c)).join("")}</tr></thead>
+    ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}${oculta(x)?"":`<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${x.notas?.general==null&&faltaTxt(x)?`sin nota: ${esc(faltaTxt(x))}`:esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div>${x.notas?.general!=null||avisos(x).length?`<div class="lc-b">${x.notas?.general!=null?pbar(x):"<span></span>"}<div><span class="mut">3 meses <b class="${cls(x.r3m)}">${pct(x.r3m,0)}</b></span>${avH(x)}</div></div>`:""}</div>`}`).join("")}</div>`
+    : `<div class="wrap lwrap"><table class="ltab${simple?" lsim":""}"><thead><tr>${cols.map(([k,t,c])=>k===""?"<th></th>":k==="avisos"?`<th class="l" data-tip="Solo aparece algo cuando hay que mirarlo: balance en las próximas 3 semanas, ganancias en el pico del ciclo, liquidez muy baja, CEDEAR más de 3% caro o barato contra el CCL, o datos dudosos.">${t}</th>`:k==="fyf"?`<th class="l" data-tip="La subnota más alta y la más baja de las seis que arman la nota (calidad, solidez, crecimiento, valuación, tendencia y analistas).">${t}</th>`:th(k,t,c)).join("")}</tr></thead>
     <tbody>${rows2.map(x=>`${tierRow(x, cols.length)}${oculta(x)?"":`<tr data-e="${esc(x.ticker)}" style="cursor:pointer">${cols.map(([k])=>celda(x,k)).join("")}</tr>`}`).join("")}</tbody></table></div>`;
   const chipsQ = [["","Todas"],["top","Viento a favor"],["sube","Mejoraron en la semana"],["baja","Empeoraron en la semana"],["modelo","En el Modelo"]];
   m.innerHTML = `<div class="lhead"><div><h2>Ranking</h2><p>Las ${L.length} empresas con CEDEAR más operadas en BYMA, ordenadas por nota. Tocá una para abrir su ficha.</p></div>
@@ -2004,8 +2030,10 @@ async function lista(m){
   <div class="lchips">${chipsQ.map(([k,t])=>`<button data-lqf="${k}" class="${qf===k?"on":""}">${t}</button>`).join("")}</div>
   <div class="bar">
     <input id="lq" placeholder="Buscar ticker o empresa" value="${esc(EST.lq||"")}">
-    <select id="lb"><option value="">Todos los bloques</option>${BQ.bloques.map(b=>`<option value="${b.id}" ${b.id===EST.lb?"selected":""}>${esc(b.nombre)}</option>`).join("")}</select>
+    ${simple?`<button class="btn lfbtn" id="lfx" style="margin:0">${EST.lfx?"Ocultar filtros":"Filtros"}${(EST.lb||EST.lp||EST.liq)?" ●":""}</button>`:""}
+    ${simple&&!EST.lfx?"":`<select id="lb"><option value="">Todos los bloques</option>${BQ.bloques.map(b=>`<option value="${b.id}" ${b.id===EST.lb?"selected":""}>${esc(b.nombre)}</option>`).join("")}</select>
     <select id="lp"><option value="">Todo perfil</option>${PERF.map((p,i)=>`<option value="${i}" ${String(i)===String(EST.lp??"")?"selected":""}>${p}</option>`).join("")}</select>
+    ${simple?`<select id="ll"><option value="">Toda liquidez</option>${["Alta","Media","Baja","Muy baja"].map(s=>`<option ${s===EST.liq?"selected":""}>${s}</option>`).join("")}</select>`:""}`}
     ${simple?"":`<select id="lm"><option value="">Cualquier motor</option>${usados.map(f=>`<option value="${f.id}" ${f.id===EST.lm?"selected":""}>Se mueve con: ${esc(f.nombre)}</option>`).join("")}<option value="ninguno" ${EST.lm==="ninguno"?"selected":""}>Sin motor claro</option></select>
     <select id="ll"><option value="">Toda liquidez</option>${["Alta","Media","Baja","Muy baja"].map(s=>`<option ${s===EST.liq?"selected":""}>${s}</option>`).join("")}</select>`}
     ${movil?"":`<button class="btn" id="ecmp" style="margin:0" ${CMP.length<2?"disabled":""}>Comparar${CMP.length?` (${CMP.length})`:""}</button>${CMP.length?`<button class="btn" id="elim" style="margin:0">Limpiar</button>`:""}`}
@@ -2016,13 +2044,12 @@ async function lista(m){
     <dl><dt>Nota</dt><dd>Resumen de la ficha: tendencia 30%, analistas 20%, crecimiento 15%, calidad 15%, valuación 10% y solidez 10%. Mira hacia adelante: la tendencia del precio, si los analistas suben sus estimaciones, el crecimiento esperado y el de los últimos trimestres, y una valuación que combina múltiplos contra su sector con lo que exige el precio frente a lo que se espera. Sirve para ordenar y ubicarse rápido; no es una señal de compra. Si funciona o no se mide en Seguimiento.</dd>
     <dt>Tramos</dt><dd>Viento a favor (nota 7 o más y tendencia de 5 o más: el mercado de verdad las está premiando), En carrera (6 a 7, o 7 o más con la tendencia floja), Sin rumbo claro (5 a 6) y Viento en contra (menos de 5). Al lado de cada uno, cuánto rindieron sus empresas en los últimos 3 meses (mediana): sirve para ver que los tramos se separan. Ojo: como la tendencia del precio es parte de la nota, que los de arriba hayan rendido más en el pasado es en parte mecánico; la prueba de verdad es hacia adelante, en Seguimiento. Tocá el tramo para plegarlo.</dd>
     <dt>#</dt><dd>Puesto en el ranking por nota, entre todas las empresas (no cambia con los filtros).</dd>
-    <dt>Cambio semana</dt><dd>Cuánto subió (▲) o bajó (▼) la nota frente a la actualización anterior${SEG?.nota_previa?.fecha?` (foto del ${fch2(SEG.nota_previa.fecha)})`:""}.</dd>
+    <dt>Cambio semana</dt><dd>Al lado de la nota: cuánto subió (▲) o bajó (▼) frente a la actualización anterior${SEG?.nota_previa?.fecha?` (foto del ${fch2(SEG.nota_previa.fecha)})`:""}.</dd>
+    <dt>Perfil</dt><dd>Las seis subnotas sobre 10, en dos grupos: negocio (C calidad, S solidez, Cr crecimiento) y mercado (V valuación, T tendencia, A analistas). En naranja, las menores a 4,5. Pasá el mouse para ver cada número.</dd>
+    <dt>3 meses</dt><dd>Rendimiento de la acción en dólares en los últimos 3 meses.</dd>
     <dt>Modelo</dt><dd>OW o UW si hoy está en las recomendaciones del Modelo.</dd>
-    <dt>Lo mejor y lo peor</dt><dd>Su subnota más alta y la más baja: muestra en una mirada por qué está donde está. Las seis subnotas, en la vista Completa.</dd>
-    <dt>Perfil</dt><dd>Para qué tipo de cliente encaja por cuánto se mueve. Conservador: volatilidad anual menor a 25% y peor caída de 5 años menor a 35%. Moderado: menor a 45% y 55%. Agresivo: el resto. Con mucha deuda (solidez menor a 4) sube un escalón.</dd>
-    <dt>Liquidez</dt><dd>Cuánto se opera el CEDEAR en BYMA. Con liquidez baja, entrar o salir con montos grandes puede mover el precio.</dd>
-    <dt>vs MA200</dt><dd>Distancia al promedio de las últimas 200 ruedas.</dd>
-    <dt>Balance</dt><dd>Fecha del próximo balance; en dorado si es dentro de los próximos 7 días.</dd>
+    <dt>Avisos</dt><dd>Solo cuando hay algo que mirar: balance en las próximas 3 semanas, ganancias en el pico del ciclo, liquidez muy baja, CEDEAR más de 3% caro o barato contra el CCL, o datos dudosos.</dd>
+    <dt>Filtros</dt><dd>Bloque, perfil de riesgo del cliente (conservador, moderado o agresivo según cuánto se mueve) y liquidez.</dd>
     <dt>Solo en Completa</dt><dd>Las seis subnotas; Lo mueve (factores que la mueven más allá del mercado, ✔ = firme); Margen vs. normal (margen operativo de 12 meses contra el de un año normal: rojo inflado, naranja alto o recién rentable, verde normal, azul deprimido); Precio exige (cuánto tiene que crecer la ganancia por año durante 5 años para justificar el precio, con color según lo que esperan los analistas: verde baja, azul razonable, naranja alta, rojo muy alta, violeta descuenta caída); Premio (cuánto más caro o barato cotiza el CEDEAR frente al CCL de todo el mercado).</dd></dl></details>`;
   m.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ EST.lv=b.dataset.lv; loc("rv_lv",EST.lv); lista(m); });
   m.querySelectorAll("[data-lqf]").forEach(b=>b.onclick=()=>{ EST.lqf=b.dataset.lqf; lista(m); });
@@ -2030,10 +2057,11 @@ async function lista(m){
   m.querySelectorAll(".lcard[data-e]").forEach(r=>r.onclick=()=>{ EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render(); });
   const re = ()=>lista(m);
   m.querySelector("#lq").oninput = e=>{EST.lq=e.target.value; re(); const i=m.querySelector("#lq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
-  m.querySelector("#lb").onchange = e=>{EST.lb=e.target.value; re();};
+  const lfx_ = m.querySelector("#lfx"); if (lfx_) lfx_.onclick = ()=>{ EST.lfx=!EST.lfx; re(); };
+  const lb_ = m.querySelector("#lb"); if (lb_) lb_.onchange = e=>{EST.lb=e.target.value; re();};
   const lm_ = m.querySelector("#lm"); if (lm_) lm_.onchange = e=>{EST.lm=e.target.value; re();};
   const ll_ = m.querySelector("#ll"); if (ll_) ll_.onchange = e=>{EST.liq=e.target.value; re();};
-  m.querySelector("#lp").onchange = e=>{EST.lp=e.target.value; re();};
+  const lp_ = m.querySelector("#lp"); if (lp_) lp_.onchange = e=>{EST.lp=e.target.value; re();};
   m.querySelectorAll("th[data-s]").forEach(h=>h.onclick=()=>{const k=h.dataset.s; if (EST.sort===k) EST.dir*=-1; else {EST.sort=k; EST.dir=["byma","nombre","bloque","mueve","liquidez","proximo_balance","perfil","rank","modelo"].includes(k)?1:-1; if (k==="rank"){ EST.sort="general"; EST.dir=-1; }} re();});
   m.querySelectorAll("tr[data-e]").forEach(r=>r.onclick=e=>{ if (e.target.classList.contains("cmpk")) return; EST.sel=r.dataset.e; EST.ftab="resumen"; window.scrollTo(0,0); render();});
   m.querySelectorAll(".cmpk").forEach(c=>c.onchange=()=>{ const t=c.dataset.c, i=CMP.indexOf(t); if (c.checked && i<0){ if (CMP.length>=4){ c.checked=false; return; } CMP.push(t); } else if (!c.checked && i>=0) CMP.splice(i,1); re(); });
