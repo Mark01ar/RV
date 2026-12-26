@@ -218,7 +218,7 @@ def retorno(s, n):
 
 
 def metricas(s, bench):
-    if s is None or len(s) < 30:
+    if s is None or len(s) < 10:
         return {}
     m = {
         "precio": float(s.iloc[-1]),

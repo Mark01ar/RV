@@ -2350,9 +2350,17 @@ function exigeCard(f, x){
 function cajaCard(f, x){
   const nt = x?.notas || f.notas || {};
   if (!nt.recien) return "";
-  const q = (f.trimestral||[]).filter(z=>z.ventas!=null).slice(-4), s4 = k => q.length===4 && q.every(z=>z[k]!=null) ? q.reduce((a,z)=>a+z[k],0) : null;
+  const q = (f.trimestral||[]).filter(z=>z.ventas!=null).slice(-4), seguidos = q.length===4 && (new Date(q[3].trimestre+"-01") - new Date(q[0].trimestre+"-01"))/864e5 < 300;
+  const s4 = k => seguidos && q.every(z=>z[k]!=null) ? q.reduce((a,z)=>a+z[k],0) : null;
   const ult = q[q.length-1] || {}, an = [...(f.anual||[])].reverse().find(z=>z.caja!=null), caja = an?.caja ?? null, fcf = s4("fcf");
   const meses = caja!=null && fcf!=null && fcf<0 ? Math.round(caja / (-fcf/12)) : null;
+  if (!seguidos){
+    const t2 = (l, v, c) => `<div><span>${l}</span><b class="${c||""}">${v}</b></div>`, tq = ult.trimestre ? ` (${ult.trimestre.slice(5)}/${ult.trimestre.slice(2,4)})` : "";
+    return `<section><div class="card"><h3>Recién listada <span class="mut">· cotiza desde el ${fch2(nt.recien)}</span></h3>
+    <p class="lect">Con menos de un año en bolsa, las notas de crecimiento y de analistas salen distorsionadas: el crecimiento se mide contra una base muy chica y los primeros analistas suelen ser los bancos que colocaron la acción. Por eso no tiene nota general hasta el ${fch2(nt.recien_hasta)}. Todavía no hay cuatro trimestres seguidos publicados, así que se muestra el último.</p>
+    <div class="exg" style="grid-template-columns:1fr 1fr">${t2(`Ventas, último trimestre${tq}`, ult.ventas==null?"—":"US$ "+big(ult.ventas))}${t2("Resultado neto, último trimestre", ult.neto==null?"—":"US$ "+big(ult.neto), ult.neto<0?"neg":"")}${t2("Flujo de caja libre, último trimestre", ult.fcf==null?"—":"US$ "+big(ult.fcf), ult.fcf<0?"neg":"")}${t2(`Caja al cierre ${an?.anio??""}`, caja==null?"—":"US$ "+big(caja))}</div>
+    <p class="mut small">Los números salen de los balances publicados. Si salió a bolsa después de ese cierre, la plata que juntó todavía no figura en la caja.</p></div></section>`;
+  }
   const t = (l, v, sub, c) => `<div><span>${l}</span><b class="${c||""}">${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
   return `<section><div class="card"><h3>Recién listada <span class="mut">· cotiza desde el ${fch2(nt.recien)}</span></h3>
     <p class="lect">Con menos de un año en bolsa, las notas de crecimiento y de analistas salen distorsionadas: el crecimiento se mide contra una base muy chica y los primeros analistas suelen ser los bancos que colocaron la acción. Por eso no tiene nota general hasta el ${fch2(nt.recien_hasta)}. Mientras tanto, lo que más importa es cuánto vende, cuánta caja quema y cuánto le queda.</p>
