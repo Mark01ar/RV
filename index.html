@@ -1357,7 +1357,7 @@ const dias = s => s ? Math.round((new Date(s) - new Date())/864e5) : null;
 const PAIS = {"United States":"EE.UU.","Taiwan":"Taiwán","Brazil":"Brasil","China":"China","South Korea":"Corea","Netherlands":"Países Bajos","Japan":"Japón","United Kingdom":"Reino Unido","Germany":"Alemania","Switzerland":"Suiza","Argentina":"Argentina","Uruguay":"Uruguay","Luxembourg":"Luxemburgo","Canada":"Canadá","Israel":"Israel","Colombia":"Colombia","South Africa":"Sudáfrica","Denmark":"Dinamarca","Ireland":"Irlanda","Australia":"Australia","Nigeria":"Nigeria","Bermuda":"Bermudas","Singapore":"Singapur"};
 
 const PESOS = {tendencia:30, analistas:20, crecimiento:15, calidad:15, valuacion:10, solidez:10};
-function general(n){ if (!n) return null; if (n.general!=null) return n.general; const k = Object.keys(PESOS).filter(k=>n[k]!=null); if (k.length<3) return null; return Math.round(k.reduce((s,x)=>s+n[x]*PESOS[x],0)/k.reduce((s,x)=>s+PESOS[x],0)*10)/10; }
+function general(n){ if (!n || n.recien) return null; if (n.general!=null) return n.general; const k = Object.keys(PESOS).filter(k=>n[k]!=null); if (k.length<3) return null; return Math.round(k.reduce((s,x)=>s+n[x]*PESOS[x],0)/k.reduce((s,x)=>s+PESOS[x],0)*10)/10; }
 const BQDE = b => (BQ?.bloques||[]).find(x=>x.empresas.includes(b));
 const lerp = (x, pts) => { if (x==null) return null; if (x<=pts[0][0]) return pts[0][1]; for (let i=1;i<pts.length;i++) if (x<=pts[i][0]) { const [a,va]=pts[i-1],[b,vb]=pts[i]; return va+(vb-va)*(x-a)/(b-a); } return pts[pts.length-1][1]; };
 const medi = a => { const s=(a||[]).filter(v=>v!=null&&isFinite(v)).sort((p,q)=>p-q); if(!s.length) return null; const k=(s.length-1)/2; return (s[Math.floor(k)]+s[Math.ceil(k)])/2; };
@@ -1373,7 +1373,8 @@ function metr(f){
   const nprom = nets.length>=4 ? nets.reduce((s,v)=>s+v,0)/nets.length : null;
   const mcap = f.mcap;
   const peC = nprom==null||!mcap ? null : nprom<=0 ? -1 : mcap/nprom;
-  const peMed = f.pe_banda && f.pe_banda.pe.length>=36 ? medi(f.pe_banda.pe) : null;
+  const peBv = f.pe_banda ? f.pe_banda.pe.filter(v=>v!=null&&v>0&&v<300) : [];
+  const peMed = peBv.length>=36 ? medi(peBv) : null;
   const peAn = f.pe_banda ? Math.round(f.pe_banda.pe.length/12) : null;
   const pe = f.val?.pe;
   const desc = pe && peMed ? pe/peMed - 1 : null;
@@ -1932,7 +1933,7 @@ const espDe = (x, a) => { const z = x && x.base_distorsionada!==undefined ? x : 
 const BASE_TXT = {no_recurrente:"La ganancia de este año incluye ganancias que no se repiten (por ejemplo, la revalorización de inversiones), y contra eso el año próximo parece caer. Para leer la vara se usa el crecimiento esperado de ventas.", inmobiliaria:"En inmobiliarias (REITs) la ganancia contable no sirve para valuar: se mira el flujo de fondos (FFO), que no tenemos. La vara no aplica."};
 const baseB = x => x?.base_distorsionada ? ` <i class="xw" title="${esc(BASE_TXT[x.base_distorsionada]||"")}">ⓘ</i>` : "";
 const FALTA_TXT = {tendencia:"cotiza hace poco: sin historia de precio suficiente", analistas:"sin cobertura de analistas", calidad:"sin balances suficientes", solidez:"sin balances suficientes", crecimiento:"sin balances ni estimaciones suficientes"};
-const faltaTxt = x => [...new Set((x?.notas?.faltan||[]).filter(k=>k!=="valuacion").map(k=>FALTA_TXT[k]).filter(Boolean))].join("; ");
+const faltaTxt = x => x?.notas?.recien ? `recién listada (cotiza desde el ${fch2(x.notas.recien)}); la nota aparece el ${fch2(x.notas.recien_hasta)}` : [...new Set((x?.notas?.faltan||[]).filter(k=>k!=="valuacion").map(k=>FALTA_TXT[k]).filter(Boolean))].join("; ");
 const dudosoB = x => x?.dato_dudoso ? ` <i class="xw" title="Los múltiplos que informa la fuente no son coherentes (por ejemplo, un P/E menor a 1): no se usan para la valuación. Revisar el precio y la capitalización.">⚠</i>` : "";
 const SUBN = [["calidad","Calidad"],["solidez","Solidez"],["crecimiento","Crecim."],["valuacion","Valuac."],["tendencia","Tendencia"],["analistas","Analistas"]];
 const mini = v => sofa(v, "smini");
@@ -2318,6 +2319,18 @@ function exigeCard(f, x){
     <p class="lect">${txt}</p>${x?.base_distorsionada==="no_recurrente"?`<p class="aviso">${BASE_TXT.no_recurrente} Los analistas esperan ${pct(f.analistas?.crec_eps_1y ?? x.crec_eps_1y,0)} en la ganancia contable y ${pct(x.crec_ventas_1y,0)} en ventas.</p>`:""}
     <p class="mut small">P/E sobre la ganancia esperada a 12 meses: ${nx(pe)}x. Supone que en 5 años cotiza a ${EXPE} veces ganancias (cerca del promedio del mercado) y que el inversor pide ${Math.round(EXR*100)}% anual${dy>0.005?`, de los que ${pct(dy,1).replace("+","")} ya los cobra en dividendos`:""}. Es una referencia para ver qué tan alta está la vara, no un precio objetivo.</p></div>`;
 }
+function cajaCard(f, x){
+  const nt = x?.notas || f.notas || {};
+  if (!nt.recien) return "";
+  const q = (f.trimestral||[]).filter(z=>z.ventas!=null).slice(-4), s4 = k => q.length===4 && q.every(z=>z[k]!=null) ? q.reduce((a,z)=>a+z[k],0) : null;
+  const ult = q[q.length-1] || {}, an = [...(f.anual||[])].reverse().find(z=>z.caja!=null), caja = an?.caja ?? null, fcf = s4("fcf");
+  const meses = caja!=null && fcf!=null && fcf<0 ? Math.round(caja / (-fcf/12)) : null;
+  const t = (l, v, sub, c) => `<div><span>${l}</span><b class="${c||""}">${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  return `<section><div class="card"><h3>Recién listada <span class="mut">· cotiza desde el ${fch2(nt.recien)}</span></h3>
+    <p class="lect">Con menos de un año en bolsa, las notas de crecimiento y de analistas salen distorsionadas: el crecimiento se mide contra una base muy chica y los primeros analistas suelen ser los bancos que colocaron la acción. Por eso no tiene nota general hasta el ${fch2(nt.recien_hasta)}. Mientras tanto, lo que más importa es cuánto vende, cuánta caja quema y cuánto le queda.</p>
+    <div class="exg" style="grid-template-columns:1fr 1fr">${t("Ventas, últimos 12 meses", s4("ventas")==null?"—":"US$ "+big(s4("ventas")), ult.ventas!=null?`último trimestre US$ ${big(ult.ventas)}`:"")}${t("Resultado neto, 12 meses", s4("neto")==null?"—":"US$ "+big(s4("neto")), ult.neto!=null?`último trimestre US$ ${big(ult.neto)}`:"", s4("neto")<0?"neg":"")}${t("Flujo de caja libre, 12 meses", fcf==null?"—":"US$ "+big(fcf), ult.fcf!=null?`último trimestre US$ ${big(ult.fcf)}`:"", fcf<0?"neg":"")}${t(`Caja al cierre ${an?.anio??""}`, caja==null?"—":"US$ "+big(caja), meses!=null?`alcanza para unos ${meses} meses al ritmo actual`:caja!=null&&fcf!=null&&fcf>=0?"no está quemando caja":"")}</div>
+    <p class="mut small">Los números salen de los balances publicados. Si salió a bolsa después de ese cierre, la plata que juntó todavía no figura en la caja.</p></div></section>`;
+}
 function fichaCarga(){
   const re = () => { if (EST.sel && (EST.ftab||"resumen")==="resumen") render(); };
   if (HY===undefined){ HY = null; fetch("data/hoy.json?v="+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ HY = j || false; if (HY && !(HY.ideas||[]).length && (HY.modelo||[]).length){ HY.ideas = HY.modelo; HY.soloModelo = true; } re(); }); }
@@ -2456,7 +2469,8 @@ function analizar(f){
   const roe = u.neto!=null && u.patrimonio>0 ? u.neto/u.patrimonio : null;
   const cob = u.ebit!=null && u.intereses ? u.ebit/u.intereses : null;
   const peh = (f.pe_historia||[]).filter(z=>z.pe>0&&z.pe<300).map(z=>z.pe).sort((a_,b_)=>a_-b_);
-  const peMed = peh.length>=3 ? peh[Math.floor(peh.length/2)] : null;
+  const peBn = f.pe_banda ? f.pe_banda.pe.filter(v=>v!=null&&v>0&&v<300) : [];
+  const peMed = peBn.length>=36 ? medi(peBn) : peh.length>=5 ? medi(peh) : null;
   const add = (lst, peso, txt) => lst.push({peso, txt});
   if (banco){
     if (roe!=null && roe>=0.15) add(fort, roe, `Rentabilidad alta para un banco: ROE de ${M(roe)}.`);
@@ -3101,7 +3115,7 @@ async function ficha(m, t){
 
   const parte = sub => { let cuerpo = "";
   if (sub==="resumen"){
-    cuerpo = `${noticiasCard(f)}<section class="fgrid">${exigeCard(f, x)}${momentoCard(f)}</section><section class="fgrid">${proximoCard(f)}${balance}</section><section class="fgrid">${perfil}${precio}</section><section class="fgrid">${negocio}</section>${historiaCard(f, nt)}`;
+    cuerpo = `${noticiasCard(f)}${cajaCard(f, x)}<section class="fgrid">${exigeCard(f, x)}${momentoCard(f)}</section><section class="fgrid">${proximoCard(f)}${balance}</section><section class="fgrid">${perfil}${precio}</section><section class="fgrid">${negocio}</section>${historiaCard(f, nt)}`;
   } else if (sub==="numeros"){
     const banco = f.tipo==="banco";
     const roic = r => { const cap=(r.patrimonio||0)+(r.deuda||0)-(r.caja||0); return r.ebit!=null && cap>0 ? r.ebit*0.79/cap : null; };

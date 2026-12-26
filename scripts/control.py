@@ -41,8 +41,9 @@ def ratios(E):
     if len(cc) < 20:
         return []
     med = sorted(c for c, _ in cc)[len(cc) // 2]
+    PRE = {x["byma"]: x.get("premio") for x in E}
     return [{"byma": b, "tipo": "ratio", "texto": f"El precio del CEDEAR implica un CCL de {c:,.0f} contra {med:,.0f} del resto: revisar el ratio o qué acción sigue".replace(",", ".")}
-            for c, b in cc if abs(c / med - 1) > 0.2]
+            for c, b in cc if abs(c / med - 1) > 0.2 and (PRE.get(b) is None or abs(PRE[b]) > 0.2)]
 
 
 def main():

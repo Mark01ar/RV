@@ -28,6 +28,7 @@ SECTOR_ES = {"Technology": "Tecnología", "Communication Services": "Comunicacio
              "Consumer Defensive": "Consumo básico", "Financial Services": "Financiero", "Healthcare": "Salud", "Industrials": "Industria",
              "Energy": "Energía", "Basic Materials": "Materiales", "Real Estate": "Inmobiliario", "Utilities": "Servicios públicos"}
 CRIPTO = {"MSTR", "HUT", "IREN", "RIOT", "COIN"}
+RECIEN_DIAS = 365
 
 
 def num(x):
@@ -1074,10 +1075,18 @@ def salida(lista, fichas, ccl):
     valn = pd.Series(np.where(vara_r.notna() & valn.notna(), 0.5 * valn + 0.5 * vara_r, valn), index=valn.index)
     an_n = pd.concat([rk(pd.to_numeric(L["rev90"], errors="coerce").clip(-0.3, 0.3)), rk(pd.to_numeric(L["arriba_abajo"], errors="coerce")),
                       rk(pd.to_numeric(L["sorpresa_media"], errors="coerce").clip(-0.5, 0.5))], axis=1).mean(axis=1)
+    try:
+        PS = pd.read_csv(DATA / "precios_semanales.csv", index_col=0, parse_dates=True)
+        primera = {c_: PS[c_].first_valid_index() for c_ in PS.columns}
+    except Exception:
+        primera = {}
+    hoy_ = pd.Timestamp.now().normalize()
     sal = []
     for t, x in L.iterrows():
         d = x.to_dict()
         d["ticker"] = t
+        desde_ = primera.get(t)
+        recien = desde_ is not None and (hoy_ - desde_).days < RECIEN_DIAS
         na = d.get("notas_abs") if isinstance(d.get("notas_abs"), dict) else {}
         nt = {"calidad": na.get("calidad"), "solidez": na.get("solidez"), "crecimiento": na.get("crecimiento"),
               "valuacion": None if d["tipo"] == "cripto" or pd.isna(valn.get(t)) else round(1 + 9 * float(valn[t]), 1),
@@ -1090,6 +1099,11 @@ def salida(lista, fichas, ccl):
         faltan = [k_ for k_ in pes if nt.get(k_) is None and not (k_ == "valuacion" and d["tipo"] == "cripto")]
         completa = nt.get("tendencia") is not None and nt.get("analistas") is not None and abs_ >= 2
         nt["general"] = round(sum(nt[k_] * pes[k_] for k_ in disp) / sum(pes[k_] for k_ in disp), 1) if completa and len(disp) >= 3 else None
+        if recien:
+            nt["crecimiento"] = nt["analistas"] = nt["general"] = None
+            nt["recien"] = desde_.strftime("%Y-%m-%d")
+            nt["recien_hasta"] = (desde_ + pd.Timedelta(days=RECIEN_DIAS)).strftime("%Y-%m-%d")
+            faltan = []
         if faltan:
             nt["faltan"] = faltan
         if bool(dudoso.get(t, False)):

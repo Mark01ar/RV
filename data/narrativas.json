@@ -6106,6 +6106,53 @@
    "Próximo balance"
   ]
  ]
+},
+"ANT": {
+ "fecha": "2026-12-26",
+ "tesis": "Anthropic ya cotiza: hace Claude, modelos de IA que usan sobre todo empresas y programadores. Las ventas se multiplicaron por 12 en un año, pero el negocio todavía no deja ganancia y necesita invertir sumas enormes en cómputo.",
+ "bull": [
+  [
+   "Crecimiento enorme",
+   "Vendió US$ 17.000 millones en el tercer trimestre, 12 veces más que un año antes. En nueve meses, US$ 33.200 millones contra US$ 2.500 millones."
+  ],
+  [
+   "Cerca del punto de equilibrio",
+   "En el segundo trimestre tuvo su primera ganancia operativa (US$ 974 millones); en el tercero volvió a perder, pero poco frente a lo que vende (US$ 567 millones)."
+  ],
+  [
+   "Mucha caja y socios grandes",
+   "La salida a bolsa juntó unos US$ 79.000 millones, más US$ 26.000 millones de Google, Nvidia, AMD, Microsoft y otras que compraron acciones al precio de la salida."
+  ],
+  [
+   "Clientes empresas",
+   "Vende sobre todo a empresas y programadores, un ingreso más estable que el de un producto de consumo."
+  ]
+ ],
+ "bear": [
+  [
+   "Pérdida grande en los papeles",
+   "Perdió US$ 104.000 millones en nueve meses. La mayor parte (US$ 94.300 millones) es un cargo contable por revaluar deuda convertible, no plata que salió, pero el negocio todavía pierde."
+  ],
+  [
+   "Compromisos de cómputo",
+   "Se comprometió a comprar cómputo por cientos de miles de millones de dólares en los próximos años: si las ventas se frenan, ese gasto pesa."
+  ],
+  [
+   "Muy cara y volátil",
+   "Vale más de un billón de dólares sin ganancias. Salió a US$ 83, abrió a US$ 111,50 y al día siguiente cerró en US$ 88,91."
+  ],
+  [
+   "Poca historia y ventas de los socios",
+   "Cotiza hace un mes y en el próximo año se liberan, por etapas, las acciones de los inversores anteriores."
+  ]
+ ],
+ "practica": "Para perfiles agresivos que quieran exposición directa a la IA, en posición chica. Esperar al primer balance como empresa cotizante para ver si sostiene el crecimiento.",
+ "mirar": [
+  [
+   "2027-05-18",
+   "Fin del primer período sin ventas de los inversores anteriores (estimado: 180 días desde la salida)"
+  ]
+ ]
 }
 }
 }

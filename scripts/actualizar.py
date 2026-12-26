@@ -270,6 +270,9 @@ def limpiar(x):
     return x
 
 
+ADR = {"000660.KS": "SKHY"}
+
+
 def construir(u, precios, sectores, byma):
     fx = precios["KRW=X"].dropna() if "KRW=X" in precios.columns else None
     bench = precios[BENCH].dropna() if BENCH in precios.columns else None
@@ -280,8 +283,9 @@ def construir(u, precios, sectores, byma):
         m = metricas(s, bench)
         b = byma.get(r["byma"], {})
         implicito = None
-        if b.get("px_ars") and s is not None and m and not t.endswith(".KS"):
-            ref = s.loc[:b["px_fecha"]] if b.get("px_fecha") else s
+        sub = precios[ADR[t]].dropna() if t in ADR and ADR[t] in precios.columns else s
+        if b.get("px_ars") and sub is not None and len(sub) and m and (not t.endswith(".KS") or t in ADR):
+            ref = sub.loc[:b["px_fecha"]] if b.get("px_fecha") else sub
             if len(ref) and (not b.get("px_fecha") or ref.index[-1] == pd.Timestamp(b["px_fecha"])):
                 implicito = b["px_ars"] * r["cedears_por_accion"] / float(ref.iloc[-1])
         info = sectores.get(t, {})
@@ -314,14 +318,14 @@ def construir(u, precios, sectores, byma):
 
 
 def guardar_semanal(precios):
-    w = precios.resample("W-FRI").last().dropna(how="all")
+    w = precios.drop(columns=[c for c in ADR.values() if c in precios.columns]).resample("W-FRI").last().dropna(how="all")
     w.index = w.index.strftime("%Y-%m-%d")
     w.round(4).to_csv(SEMANAL)
 
 
 def main():
     u = leer_universo()
-    tickers = sorted(set(u["ticker_us"]) | {BENCH, "KRW=X"})
+    tickers = sorted(set(u["ticker_us"]) | {BENCH, "KRW=X"} | set(ADR.values()))
     print(f"universo: {len(u)}")
     precios = descargar_precios(tickers)
     print(f"precios: {precios.shape}")

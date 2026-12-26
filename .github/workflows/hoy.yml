@@ -33,7 +33,9 @@ jobs:
               ult = None
           turnos = [ahora.replace(hour=h, minute=0, second=0, microsecond=0) for h in (10, 13, 16, 19)]
           vencidos = [t for t in turnos if t <= ahora]
-          correr = os.environ["EV"] == "workflow_dispatch" or (ahora.weekday() < 5 and bool(vencidos) and (ult is None or ult < vencidos[-1]))
+          feriados = {"2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"}
+          habil = ahora.weekday() < 5 and ahora.strftime("%Y-%m-%d") not in feriados
+          correr = os.environ["EV"] == "workflow_dispatch" or (habil and bool(vencidos) and (ult is None or ult < vencidos[-1]))
           print(f"correr={'true' if correr else 'false'}")
           PY
       - if: steps.gate.outputs.correr == 'true'
