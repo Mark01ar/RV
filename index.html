@@ -456,7 +456,6 @@ main{padding-left:28px;padding-right:28px}
 .ltab td.l.mut{white-space:normal;line-height:1.25;font-size:12.5px;min-width:110px}
 .ltab td.lm{min-width:130px;max-width:210px}
 .ltab td.lt{font-size:14px}
-@media (max-width:1500px){.ltab .c-liq,.ltab .c-bal{display:none}}
 @media (max-width:1250px){.ltab .c-a{display:none}}.rbl{padding:3px 10px;background:transparent}
 .fams{display:block}.fam{margin-bottom:22px}
 .fam .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -661,6 +660,7 @@ tr.ltier td,tr.ltier:hover td{background:linear-gradient(90deg,color-mix(in srgb
 .lsim td.lemp>div{display:flex;align-items:center;gap:12px}.lsim td.lemp .logo-s{width:36px;height:36px;border-radius:9px;margin:0}
 .lsim td.lemp b{font-size:14.5px}.lsim td.lemp small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .lsim .ltier p,.lcards .ltier p{display:none}.lsim .lt-in{grid-template-columns:auto 1fr}.lsim .ltier .ts{justify-self:end}
+.lcom td{padding-top:9px;padding-bottom:9px}.lcom td.lemp>div>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px;display:block}.lcom td.lemp small{color:#e8b860}.lcom th.sub{text-align:center;font-size:11px}.lcom td.lemp .logo-s{width:30px;height:30px;flex:none}.lcom th{white-space:normal}
 .lnota{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 .pbar{display:inline-flex;gap:4px;align-items:flex-start}.pbar>span{display:flex;flex-direction:column;align-items:center;gap:3px}.pbar>span.g2{margin-left:7px}
 .pbar i{position:relative;display:block;width:8px;height:24px;border-radius:2px;background:#19224a}.pbar i b{position:absolute;left:0;right:0;bottom:0;border-radius:2px;background:#6b80d6}
@@ -1957,11 +1957,10 @@ async function lista(m){
   if (!SEG && !NPV){ NPV = 1; fetch("data/seguimiento.json?v="+Date.now()).then(r=>r.ok?r.json():null).then(j=>{ if (j){ SEG = j; if (tab==="lista" && !EST.sel) lista(m); } }).catch(()=>{}); }
   const L = E.empresas, mot = b => FX.empresas?.[b]?.motores || [];
   const PV = SEG?.nota_previa?.notas || {}, dsem = x => { const a = x.notas?.general, b = PV[x.ticker]; return a!=null && b!=null ? Math.round((a-b)*10)/10 : null; };
-  const flecha = x => { const d = dsem(x); if (d==null) return '<span class="mut">—</span>'; if (Math.abs(d)<0.2) return `<span class="mut" style="font-size:12px" title="Semana anterior: ${PV[x.ticker]}">${simple?"sin cambio":"="}</span>`; return `<span class="${d>0?"pos":"neg"}" style="font-weight:600" title="Semana anterior: ${PV[x.ticker]}">${d>0?"▲":"▼"} ${nx(Math.abs(d))}</span>`; };
-  const usados = FX.factores.filter(f=>L.some(x=>mot(x.byma).some(z=>z.f===f.id)));
+  const flecha = x => { const d = dsem(x); if (d==null) return '<span class="mut">—</span>'; if (Math.abs(d)<0.2) return `<span class="mut" style="font-size:12px" title="Semana anterior: ${PV[x.ticker]}">${simple?"sin cambio":""}</span>`; return `<span class="${d>0?"pos":"neg"}" style="font-weight:600" title="Semana anterior: ${PV[x.ticker]}">${d>0?"▲":"▼"} ${nx(Math.abs(d))}</span>`; };
   const q = (EST.lq||"").toLowerCase();
   const rows = L.filter(x=>(!q || (x.byma+" "+x.ticker+" "+x.nombre).toLowerCase().includes(q)) && (!EST.lb || BQDE(x.byma)?.id===EST.lb)
-    && (!EST.lm || (EST.lm==="ninguno" ? !mot(x.byma).length : mot(x.byma).some(z=>z.f===EST.lm))) && (!EST.liq || x.liquidez===EST.liq) && (EST.lp==null || EST.lp==="" || perfil(x)===+EST.lp));
+    && (!EST.liq || x.liquidez===EST.liq) && (EST.lp==null || EST.lp==="" || perfil(x)===+EST.lp));
   const V = {general:x=>x.notas?.general, delta:x=>dsem(x), perfil:x=>perfil(x), ...Object.fromEntries(SUBN.map(([k])=>[k, x=>x.notas?.[k]])), bloque:x=>BQDE(x.byma)?.nombre, pefwd:x=>peVivo(x), exige:x=>exige(peVivo(x), x.val?.div_yield), margen:x=>margenNivel(x.margen_hist)?.d ?? null, mueve:x=>mot(x.byma).map(z=>FX.F[z.f]?.nombre).join(" ")||null, emp:x=>x.byma, pbar:x=>x.notas?.general};
   const val = x => (V[EST.sort]||(y=>y[EST.sort]))(x);
   rows.sort((a,b)=>{ const va=val(a), vb=val(b); if (va==null) return 1; if (vb==null) return -1; return (typeof va==="string" ? va.localeCompare(vb) : va-vb)*EST.dir; });
@@ -1983,7 +1982,7 @@ async function lista(m){
   const th = (k,t,c="") => `<th class="${c}" data-s="${k}"${TIPS[k]?` data-tip="${esc(TIPS[k])}"`:""}>${t}${EST.sort===k?(EST.dir>0?" ▲":" ▼"):""}</th>`;
   const cols = simple
     ? [["","",""],["rank","#","rk"],["emp","Empresa","l"],["general","Nota","l"],["pbar","Perfil","l"],["r3m","3 meses"],["modelo","Modelo"],["avisos","Avisos","l"]]
-    : [["","",""],["rank","#","rk"],["byma","CEDEAR","l"],["nombre","Empresa","l"],["general","Nota"],["delta","Cambio semana"],["modelo","Modelo"],["perfil","Perfil","l"],...SUBN.map(([k,t])=>[k,t,"c-a sub"]),["mueve","Lo mueve","l"],["margen","Margen vs. normal"],["exige","Precio exige"],["vs_ma200","vs MA200"],["premio","Premio"],["liquidez","Liquidez","l c-liq"],["proximo_balance","Balance","c-bal"]];
+    : [["","",""],["rank","#","rk"],["emp","Empresa","l"],["general","Nota","l"],["modelo","Modelo"],...SUBN.map(([k,t])=>[k,{calidad:"C",solidez:"S",crecimiento:"Cr",valuacion:"V",tendencia:"T",analistas:"A"}[k],"sub"]),["margen","Margen"],["exige","Precio exige"],["premio","Premio"],["liquidez","Liquidez","l"],["proximo_balance","Balance"]];
   const avisos = x => { const a = [], dd = dias(x.proximo_balance);
     if (dd!=null && dd>=0 && dd<=21) a.push(["cal",`Balance ${fch2(x.proximo_balance).slice(0,5)}`,"#e8c264"]);
     if (x.ciclo_val?.estado==="pico") a.push(["pico","Ciclo en pico","#f0a050"]);
@@ -1993,7 +1992,8 @@ async function lista(m){
     return a; };
   const avH = x => avisos(x).map(([k,t,c])=>`<span class="lav" style="--ac:${c}">${AVI[k]||""}${esc(t)}</span>`).join("");
   const celda = (x, k) => { switch(k){
-    case "emp": return `<td class="l lemp"><div>${logoImg(x.byma,"logo-s logo-l")}<span><b>${esc(x.byma)}</b> ${esc(x.nombre)}${dudosoB(x)}<small>${x.notas?.general==null&&faltaTxt(x)?`<span style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</span>`:esc(BQDE(x.byma)?.nombre||"")}</small></span></div></td>`;
+    case "emp": if (!simple) return `<td class="l lemp"><div>${logoImg(x.byma,"logo-s logo-l")}<span><b>${esc(x.byma)}</b> <span class="mut">${esc(x.nombre)}</span>${dudosoB(x)}${x.notas?.general==null&&faltaTxt(x)?`<small style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</small>`:""}</span></div></td>`;
+      return `<td class="l lemp"><div>${logoImg(x.byma,"logo-s logo-l")}<span><b>${esc(x.byma)}</b> ${esc(x.nombre)}${dudosoB(x)}<small>${x.notas?.general==null&&faltaTxt(x)?`<span style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</span>`:esc(BQDE(x.byma)?.nombre||"")}</small></span></div></td>`;
     case "pbar": return `<td class="l">${pbar(x)}</td>`;
     case "r3m": return `<td class="${cls(x.r3m)}" style="font-weight:600">${pct(x.r3m,0)}</td>`;
     case "avisos": return `<td class="l"><div class="lavs">${avH(x)}</div></td>`;
@@ -2001,19 +2001,19 @@ async function lista(m){
     case "rank": return `<td class="rk">${RK[x.ticker]??"—"}</td>`;
     case "byma": return `<td class="tk l lt">${logoImg(x.byma,"logo-s logo-l")}${esc(x.byma)}</td>`;
     case "nombre": return `<td class="nm l ln">${esc(x.nombre)}${dudosoB(x)}<small class="bq">${esc(BQDE(x.byma)?.nombre||"")}${x.notas?.general==null&&faltaTxt(x)?` · <span style="color:#e8b860">sin nota: ${esc(faltaTxt(x))}</span>`:""}</small></td>`;
-    case "general": return simple ? `<td class="l"><span class="lnota">${chip(x.notas?.general)}${flecha(x)}</span></td>` : `<td>${chip(x.notas?.general)}</td>`;
+    case "general": return `<td class="l"><span class="lnota">${chip(x.notas?.general)}${flecha(x)}</span></td>`;
     case "delta": return `<td>${flecha(x)}</td>`;
-    case "modelo": return `<td>${modB(x)||(simple?"":'<span class="mut">—</span>')}</td>`;
+    case "modelo": return `<td>${modB(x)}</td>`;
     case "fyf": return `<td class="l">${fyf(x)}</td>`;
     case "perfil": return `<td class="l">${perfTag(x)}</td>`;
     case "mueve": { const ms = mot(x.byma); return `<td class="l lm">${ms.length?ms.map(z=>`${esc(FX.F[z.f]?.nombre||z.f)}${okm(FX.empresas[x.byma].f[z.f]?.v)}`).join(" · "):'<span class="mut">—</span>'}</td>`; }
-    case "margen": { const N = margenNivel(x.margen_hist); return `<td>${N ? `<span style="color:${N.c}" title="${esc(N.t)}: ${esc(N.x)}">${pct(x.margen_hist.ttm,0).replace("+","")} <span class="mut">· ${pct(x.margen_hist.normal,0).replace("+","")}</span></span>` : '<span class="mut">—</span>'}</td>`; }
+    case "margen": { const N = margenNivel(x.margen_hist); return `<td>${N ? (simple ? `<span style="color:${N.c}" title="${esc(N.t)}: ${esc(N.x)}">${pct(x.margen_hist.ttm,0).replace("+","")} <span class="mut">· ${pct(x.margen_hist.normal,0).replace("+","")}</span></span>` : `<span style="color:${N.c}" title="${esc(N.t)}: ${esc(N.x)} · normal ${pct(x.margen_hist.normal,0).replace("+","")}">${pct(x.margen_hist.ttm,0).replace("+","")}</span>`) : '<span class="mut">—</span>'}</td>`; }
     case "exige": { const g = exige(peVivo(x), x.val?.div_yield), Vv = vara(g, espDe(x), peVivo(x), enPico(x)); return `<td>${g==null ? '<span class="mut">—</span>' : `<span title="${Vv?esc(Vv.t):""}${x.crec_eps_1y!=null?` · analistas esperan ${pct(x.crec_eps_1y,0)}`:""}" style="color:${Vv?.c||"inherit"}">${pct(g,0)}</span>`}</td>`; }
     case "vs_ma200": return `<td class="${cls(x.vs_ma200)}">${pct(x.vs_ma200,0)}</td>`;
     case "premio": return `<td class="${x.premio>0.03?"neg":x.premio<-0.03?"pos":""}">${pct(x.premio)}</td>`;
-    case "liquidez": return `<td class="l${simple?"":" c-liq"}"><span class="tag ${(x.liquidez||"").split(" ")[0]}">${esc(x.liquidez)}</span></td>`;
-    case "proximo_balance": { const dd = dias(x.proximo_balance); return `<td class="${simple?"":"c-bal"}${dd!=null&&dd>=0&&dd<=7?" pronto":""}">${fch2(x.proximo_balance)}</td>`; }
-    default: return `<td class="c-a sub">${mini(x.notas?.[k])}</td>`; } };
+    case "liquidez": return `<td class="l"><span class="tag ${(x.liquidez||"").split(" ")[0]}">${esc(x.liquidez)}</span></td>`;
+    case "proximo_balance": { const dd = dias(x.proximo_balance); return `<td class="${dd!=null&&dd>=0&&dd<=7?"pronto":""}">${fch2(x.proximo_balance)}</td>`; }
+    default: return `<td class="sub">${mini(x.notas?.[k])}</td>`; } };
   let tAnt = -1;
   const tierRow = (x, n) => { if (!conTier) return ""; const t = tierX(x); if (t===tAnt) return ""; tAnt = t; const S = tst[t]||{n:0,r:[]}, T = TIER[t], md = mediana(S.r), f = EST.lfold[t];
     const dat = `<span class="ts">${S.n} ${S.n===1?"empresa":"empresas"}${md!=null?` · en 3 meses <b class="${cls(md)}">${pct(md,0)}</b> (mediana)`:""}${S.ow?` · <b class="pos">${S.ow} OW</b>`:""}${S.uw?` · <b class="neg">${S.uw} UW</b>`:""}</span>`;
@@ -2022,7 +2022,7 @@ async function lista(m){
   const oculta = x => conTier && EST.lfold[tierX(x)];
   const tabla = movil
     ? `<div class="lcards">${rows2.map(x=>`${tierRow(x)}${oculta(x)?"":`<div class="lcard" data-e="${esc(x.ticker)}"><span class="rk">${RK[x.ticker]??""}</span>${logoImg(x.byma,"logo-s logo-l")}<div class="lc-n"><b>${esc(x.byma)}</b> ${modB(x)}<small>${esc(x.nombre)} · ${x.notas?.general==null&&faltaTxt(x)?`sin nota: ${esc(faltaTxt(x))}`:esc(BQDE(x.byma)?.nombre||"")}</small></div><div class="lc-r">${chip(x.notas?.general)}<small>${flecha(x)}</small></div>${x.notas?.general!=null||avisos(x).length?`<div class="lc-b">${x.notas?.general!=null?pbar(x):"<span></span>"}<div><span class="mut">3 meses <b class="${cls(x.r3m)}">${pct(x.r3m,0)}</b></span>${avH(x)}</div></div>`:""}</div>`}`).join("")}</div>`
-    : `<div class="wrap lwrap"><table class="ltab${simple?" lsim":""}"><thead><tr>${cols.map(([k,t,c])=>k===""?"<th></th>":k==="avisos"?`<th class="l" data-tip="Solo aparece algo cuando hay que mirarlo: balance en las próximas 3 semanas, ganancias en el pico del ciclo, liquidez muy baja, CEDEAR más de 3% caro o barato contra el CCL, o datos dudosos.">${t}</th>`:k==="fyf"?`<th class="l" data-tip="La subnota más alta y la más baja de las seis que arman la nota (calidad, solidez, crecimiento, valuación, tendencia y analistas).">${t}</th>`:th(k,t,c)).join("")}</tr></thead>
+    : `<div class="wrap lwrap"><table class="ltab lsim${simple?"":" lcom"}"><thead><tr>${cols.map(([k,t,c])=>k===""?"<th></th>":k==="avisos"?`<th class="l" data-tip="Solo aparece algo cuando hay que mirarlo: balance en las próximas 3 semanas, ganancias en el pico del ciclo, liquidez muy baja, CEDEAR más de 3% caro o barato contra el CCL, o datos dudosos.">${t}</th>`:k==="fyf"?`<th class="l" data-tip="La subnota más alta y la más baja de las seis que arman la nota (calidad, solidez, crecimiento, valuación, tendencia y analistas).">${t}</th>`:th(k,t,c)).join("")}</tr></thead>
     <tbody>${rows2.map(x=>`${tierRow(x, cols.length)}${oculta(x)?"":`<tr data-e="${esc(x.ticker)}" style="cursor:pointer">${cols.map(([k])=>celda(x,k)).join("")}</tr>`}`).join("")}</tbody></table></div>`;
   const chipsQ = [["","Todas"],["top","Viento a favor"],["sube","Mejoraron en la semana"],["baja","Empeoraron en la semana"],["modelo","En el Modelo"]];
   m.innerHTML = `<div class="lhead"><div><h2>Ranking</h2><p>Las ${L.length} empresas con CEDEAR más operadas en BYMA, ordenadas por nota. Tocá una para abrir su ficha.</p></div>
@@ -2030,11 +2030,9 @@ async function lista(m){
   <div class="lchips">${chipsQ.map(([k,t])=>`<button data-lqf="${k}" class="${qf===k?"on":""}">${t}</button>`).join("")}</div>
   <div class="bar">
     <input id="lq" placeholder="Buscar ticker o empresa" value="${esc(EST.lq||"")}">
-    ${simple?`<button class="btn lfbtn" id="lfx" style="margin:0">${EST.lfx?"Ocultar filtros":"Filtros"}${(EST.lb||EST.lp||EST.liq)?" ●":""}</button>`:""}
-    ${simple&&!EST.lfx?"":`<select id="lb"><option value="">Todos los bloques</option>${BQ.bloques.map(b=>`<option value="${b.id}" ${b.id===EST.lb?"selected":""}>${esc(b.nombre)}</option>`).join("")}</select>
+    <button class="btn lfbtn" id="lfx" style="margin:0">${EST.lfx?"Ocultar filtros":"Filtros"}${(EST.lb||EST.lp||EST.liq)?" ●":""}</button>
+    ${!EST.lfx?"":`<select id="lb"><option value="">Todos los bloques</option>${BQ.bloques.map(b=>`<option value="${b.id}" ${b.id===EST.lb?"selected":""}>${esc(b.nombre)}</option>`).join("")}</select>
     <select id="lp"><option value="">Todo perfil</option>${PERF.map((p,i)=>`<option value="${i}" ${String(i)===String(EST.lp??"")?"selected":""}>${p}</option>`).join("")}</select>
-    ${simple?`<select id="ll"><option value="">Toda liquidez</option>${["Alta","Media","Baja","Muy baja"].map(s=>`<option ${s===EST.liq?"selected":""}>${s}</option>`).join("")}</select>`:""}`}
-    ${simple?"":`<select id="lm"><option value="">Cualquier motor</option>${usados.map(f=>`<option value="${f.id}" ${f.id===EST.lm?"selected":""}>Se mueve con: ${esc(f.nombre)}</option>`).join("")}<option value="ninguno" ${EST.lm==="ninguno"?"selected":""}>Sin motor claro</option></select>
     <select id="ll"><option value="">Toda liquidez</option>${["Alta","Media","Baja","Muy baja"].map(s=>`<option ${s===EST.liq?"selected":""}>${s}</option>`).join("")}</select>`}
     ${movil?"":`<button class="btn" id="ecmp" style="margin:0" ${CMP.length<2?"disabled":""}>Comparar${CMP.length?` (${CMP.length})`:""}</button>${CMP.length?`<button class="btn" id="elim" style="margin:0">Limpiar</button>`:""}`}
     <span class="count">${rows2.length} de ${L.length}</span>
@@ -2050,7 +2048,7 @@ async function lista(m){
     <dt>Modelo</dt><dd>OW o UW si hoy está en las recomendaciones del Modelo.</dd>
     <dt>Avisos</dt><dd>Solo cuando hay algo que mirar: balance en las próximas 3 semanas, ganancias en el pico del ciclo, liquidez muy baja, CEDEAR más de 3% caro o barato contra el CCL, o datos dudosos.</dd>
     <dt>Filtros</dt><dd>Bloque, perfil de riesgo del cliente (conservador, moderado o agresivo según cuánto se mueve) y liquidez.</dd>
-    <dt>Solo en Completa</dt><dd>Las seis subnotas; Lo mueve (factores que la mueven más allá del mercado, ✔ = firme); Margen vs. normal (margen operativo de 12 meses contra el de un año normal: rojo inflado, naranja alto o recién rentable, verde normal, azul deprimido); Precio exige (cuánto tiene que crecer la ganancia por año durante 5 años para justificar el precio, con color según lo que esperan los analistas: verde baja, azul razonable, naranja alta, rojo muy alta, violeta descuenta caída); Premio (cuánto más caro o barato cotiza el CEDEAR frente al CCL de todo el mercado).</dd></dl></details>`;
+    <dt>Solo en Completa</dt><dd>Las seis subnotas por separado (C S Cr V T A); Margen (margen operativo de 12 meses, con el de un año normal al pasar el mouse: rojo inflado, naranja alto o recién rentable, verde normal, azul deprimido); Precio exige (cuánto tiene que crecer la ganancia por año durante 5 años para justificar el precio, con color según lo que esperan los analistas: verde baja, azul razonable, naranja alta, rojo muy alta, violeta descuenta caída); Premio (cuánto más caro o barato cotiza el CEDEAR frente al CCL de todo el mercado).</dd></dl></details>`;
   m.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{ EST.lv=b.dataset.lv; loc("rv_lv",EST.lv); lista(m); });
   m.querySelectorAll("[data-lqf]").forEach(b=>b.onclick=()=>{ EST.lqf=b.dataset.lqf; lista(m); });
   m.querySelectorAll("[data-tf]").forEach(b=>b.onclick=()=>{ const t=+b.dataset.tf; EST.lfold[t]=!EST.lfold[t]; lista(m); });
@@ -2059,7 +2057,6 @@ async function lista(m){
   m.querySelector("#lq").oninput = e=>{EST.lq=e.target.value; re(); const i=m.querySelector("#lq"); i.focus(); i.setSelectionRange(i.value.length,i.value.length);};
   const lfx_ = m.querySelector("#lfx"); if (lfx_) lfx_.onclick = ()=>{ EST.lfx=!EST.lfx; re(); };
   const lb_ = m.querySelector("#lb"); if (lb_) lb_.onchange = e=>{EST.lb=e.target.value; re();};
-  const lm_ = m.querySelector("#lm"); if (lm_) lm_.onchange = e=>{EST.lm=e.target.value; re();};
   const ll_ = m.querySelector("#ll"); if (ll_) ll_.onchange = e=>{EST.liq=e.target.value; re();};
   const lp_ = m.querySelector("#lp"); if (lp_) lp_.onchange = e=>{EST.lp=e.target.value; re();};
   m.querySelectorAll("th[data-s]").forEach(h=>h.onclick=()=>{const k=h.dataset.s; if (EST.sort===k) EST.dir*=-1; else {EST.sort=k; EST.dir=["byma","nombre","bloque","mueve","liquidez","proximo_balance","perfil","rank","modelo"].includes(k)?1:-1; if (k==="rank"){ EST.sort="general"; EST.dir=-1; }} re();});
